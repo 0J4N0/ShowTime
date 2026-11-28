@@ -150,7 +150,7 @@ export function startApp(domain, S) {
     } else dates = [...e.dates].sort((a, b) => a.date.localeCompare(b.date)).map(d => dateCard(e, d, 'open')).join('');
 
     const v = V(e.venueId);
-    const files = e.files.map(f => `<div class="cell"><span class="icobox">${/\.(jpe?g|png|heic|webp)$/i.test(f.name) ? IC.img : IC.doc}</span><span class="grow"><span class="trunc" style="display:block">${esc(f.name)}</span><span class="small muted num">${fileSize(f.size)}</span></span></div>`).join('');
+    const files = e.files.map((f, i) => `<button class="cell pick" data-act="open-file" data-e="${e.id}" data-i="${i}"><span class="icobox">${/\.(jpe?g|png|heic|webp)$/i.test(f.name) ? IC.img : IC.doc}</span><span class="grow"><span class="trunc" style="display:block">${esc(f.name)}</span><span class="small muted num">${fileSize(f.size)}</span></span></button>`).join('');
     const guestRows = e.guests.map(M).filter(Boolean).map(m => `<div class="cell">${avatar(m.id, 28)}<span class="grow trunc">${esc(m.name)}</span><button class="rm" data-act="uninvite-guest" data-e="${e.id}" data-m="${m.id}" aria-label="${esc(m.name)} ausladen">${IC.minusC}</button></div>`).join('');
     const hist = (can('event.history', e) ? termine.history(e.id) : []).reverse().map(h => `<li><div><b>${esc(nameOf(h.by))}</b> ${esc(History.describe(h))}${h.late ? '<span class="late">verspätet</span>' : ''}</div><div class="when num">${stamp(h.at)}</div></li>`).join('');
     const edit = can('event.edit', e);
@@ -165,7 +165,7 @@ export function startApp(domain, S) {
       (v && v.contacts.length ? `<section class="sec"><h2 class="sec-h">Kontakte</h2><div class="group">${contactCells(v.contacts)}</div></section>` : '') +
       (e.notes ? `<section class="sec"><h2 class="sec-h">Notizen</h2><div class="group"><div class="notes">${esc(e.notes)}</div></div></section>` : '') +
       (can('event.files', e) ? `<section class="sec"><h2 class="sec-h">Dateien</h2><div class="group">${files}
-        <label class="add" style="cursor:pointer"><input type="file" class="sr" accept="application/pdf,image/*" multiple data-upload="${e.id}">${IC.upload}<span>PDF oder Bild hinzufügen</span></label></div></section>` : '') +
+        <label class="add" style="cursor:pointer"><input type="file" class="sr" accept="application/pdf,image/*" multiple data-upload="${e.id}">${IC.upload}<span>${S.uploading === e.id ? 'Wird hochgeladen…' : 'PDF oder Bild hinzufügen'}</span></label></div></section>` : '') +
       (can('event.history', e) ? `<section class="sec"><div class="group"><details class="plain hist"><summary><span style="font-weight:600">Verlauf</span>&nbsp;<span class="muted num">${hist.length}</span>${IC.chevR.replace('<svg', '<svg class="chev"')}</summary><ul>${hist}</ul></details></div></section>` : '') +
       (edit ? `<section class="sec"><div class="group">
         ${present.phase(e) === 'confirmed' ? `<button class="cell act-cell" data-act="to-draft" data-e="${e.id}">Zurück zu Entwurf</button>` : ''}
@@ -629,6 +629,13 @@ export function startApp(domain, S) {
     'new-venue': () => venueSheet(null),
     'edit-venue': d => venueSheet(V(d.v)),
     'demo-push': () => { closeSheet(); setTimeout(demoPush, 300); },
+    'open-file': d => {
+      // open the tab right away (iOS blocks pop-ups opened after waiting), then point it at the file
+      const w = window.open('', '_blank');
+      termine.fileUrl(d.e, Number(d.i)).then(url => {
+        if (url) { if (w) w.location.href = url; else location.href = url; } else { w?.close(); toast('Diese Datei gibt es nur in der Demo'); }
+      }).catch(() => { w?.close(); toast('Datei konnte nicht geöffnet werden'); });
+    },
     'logout': () => { closeSheet(); if (S.auth) { S.auth.signOut().finally(() => { location.hash = '#/login'; location.reload(); }); return; } S.loggedIn = false; S.login = { step: 'email', email: '', err: '' }; location.hash = '#/login'; render(); },
     'login-back': () => { S.login = { step: 'email', email: S.login.email, err: '' }; render(); },
     'open-push': d => { hidePush(); location.hash = '#/event/' + d.e; },
@@ -716,9 +723,13 @@ export function startApp(domain, S) {
     const t = ev.target;
     bindInput(t);
     if ('rerender' in t.dataset && sheet) { renderSheet(); root.querySelector('#' + t.id)?.focus(); }
-    if (t.dataset.upload && t.files.length) {
-      const n = t.files.length; run(() => termine.addFiles(t.dataset.upload, [...t.files]));
-      rerender(); toast(n === 1 ? 'Datei hinzugefügt' : `${n} Dateien hinzugefügt`);
+    if (t.dataset.upload && t.files.length && !S.uploading) {
+      const eid = t.dataset.upload, list = [...t.files];
+      S.uploading = eid; rerender();
+      termine.addFiles(eid, list)
+        .then(res => toast(res.errors ? res.errors.files : res.added === 1 ? 'Datei hinzugefügt' : `${res.added} Dateien hinzugefügt`))
+        .catch(() => toast('Hochladen hat nicht geklappt'))
+        .finally(() => { S.uploading = ''; rerender(); });
     }
   });
   document.addEventListener('toggle', ev => { const t = ev.target; if (t.dataset && t.dataset.toggle) S.ui[t.dataset.toggle] = t.open; }, true);

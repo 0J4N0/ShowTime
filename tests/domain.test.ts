@@ -130,11 +130,15 @@ describe('termine', () => {
     expect(d.E('e1').guests).toEqual([member.id]);
     expect(d.history.reasons(d.store.unread('e1', member.id))).toBe('Einladung');
   });
-  it('uninvite, toDraft, addFiles', () => {
+  it('uninvite, toDraft, addFiles', async () => {
     const d = boot();
     d.termine.uninvite('e4', 'm8'); expect(d.E('e4').guests).toEqual([]);
     d.termine.confirm('e9', 'd91'); d.termine.toDraft('e9'); expect(d.E('e9').status).toBe('draft');
-    d.termine.addFiles('e9', [{ name: 'a.pdf', size: 10 }]); expect(d.E('e9').files).toHaveLength(1);
+    await d.termine.addFiles('e9', [{ name: 'a.pdf', size: 10, type: 'application/pdf' }]); expect(d.E('e9').files).toHaveLength(1);
+    expect(d.E('e9').files[0].path).toMatch(/^e9\//);
+    expect(await d.termine.addFiles('e9', [{ name: 'big.pdf', size: 21 * 1024 * 1024 }])).toEqual({ errors: { files: 'big.pdf ist größer als 20 MB.' } });
+    expect(await d.termine.addFiles('e9', [{ name: 'song.mp3', size: 10, type: 'audio/mpeg' }])).toEqual({ errors: { files: 'song.mp3: nur PDFs oder Bilder.' } });
+    expect(d.E('e9').files).toHaveLength(1);
   });
 });
 
@@ -187,9 +191,9 @@ describe('access', () => {
     expect(d.access.can('m8', 'event.edit', d.E('e4'))).toBe(false);
     expect(d.access.can('m8', 'event.answer', d.E('e4'))).toBe(true);
   });
-  it('commands refuse what access forbids', () => {
+  it('commands refuse what access forbids', async () => {
     const d = boot(); d.as('m8');
-    expect(() => d.termine.addFiles('e4', [{ name: 'x.pdf', size: 1 }])).toThrow(NO_ACCESS);
+    await expect(d.termine.addFiles('e4', [{ name: 'x.pdf', size: 1 }])).rejects.toThrow(NO_ACCESS);
     expect(() => d.termine.history('e4')).toThrow(NO_ACCESS);
   });
   it('group admin cannot change roles, super admin can', () => {
