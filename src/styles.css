@@ -190,6 +190,7 @@ details summary::-webkit-details-marker{display:none}
 .btn.block{width:100%}
 .btn[disabled]{opacity:.4;cursor:not-allowed}
 .btn.small{min-height:36px;font-size:15px;padding:0 14px;border-radius:10px}
+.btn.static{cursor:default;pointer-events:none}
 .focus-list{margin-top:10px;font-size:15px}
 .focus-list p{margin:4px 0}
 

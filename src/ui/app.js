@@ -311,8 +311,8 @@ export function startApp(domain, S) {
       `<header class="dhead"><h1>${esc(g.name)}</h1><div class="who">${mem.length} Mitglieder</div></header>
       <section class="sec"><h2 class="sec-h">Mitglieder</h2><div class="group">
         ${mem.map(m => { const adm = g.admins.includes(m.id); return `<div class="cell">${avatar(m.id, 32)}<span class="grow"><span style="display:block" class="trunc">${esc(m.name)}${m.id === S.me ? ' <span class="muted">(du)</span>' : ''}</span><span class="small muted trunc" style="display:block">${esc(m.email)}</span></span>
-          ${m.superAdmin ? '<span class="badge acc">Super-Admin</span>' : roles ? `<button class="btn small ${adm ? 'primary' : 'tinted'}" style="min-width:76px" data-act="toggle-group-admin" data-g="${g.id}" data-m="${m.id}" aria-pressed="${adm}" aria-label="${esc(m.name)}: ${adm ? 'Admin, tippen für User' : 'User, tippen für Admin'}">${adm ? 'Admin' : 'User'}</button>` : `<span class="badge ${adm ? 'acc' : ''}">${adm ? 'Admin' : 'User'}</span>`}
-          ${m.id === S.me ? '' : `<button class="rm" data-act="remove-from-group" data-g="${g.id}" data-m="${m.id}" aria-label="${esc(m.name)} aus ${esc(g.name)} entfernen">${IC.minusC}</button>`}</div>`; }).join('')}
+          ${m.superAdmin ? '<span class="btn small primary static" style="width:132px">Super-Admin</span>' : roles ? `<button class="btn small ${adm ? 'primary' : 'tinted'}" style="min-width:76px" data-act="toggle-group-admin" data-g="${g.id}" data-m="${m.id}" aria-pressed="${adm}" aria-label="${esc(m.name)}: ${adm ? 'Admin, tippen für User' : 'User, tippen für Admin'}">${adm ? 'Admin' : 'User'}</button>` : `<span class="badge ${adm ? 'acc' : ''}">${adm ? 'Admin' : 'User'}</span>`}
+          ${m.superAdmin ? '' : m.id === S.me ? '<span class="rm" aria-hidden="true"></span>' : `<button class="rm" data-act="remove-from-group" data-g="${g.id}" data-m="${m.id}" aria-label="${esc(m.name)} aus ${esc(g.name)} entfernen">${IC.minusC}</button>`}</div>`; }).join('')}
       </div></section>
       <section class="sec"><h2 class="sec-h">Person hinzufügen</h2>
         <form class="group" data-form="group-add" data-g="${g.id}" novalidate>
