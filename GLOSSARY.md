@@ -20,7 +20,7 @@ Domain terms used in Showtime (UI language is German; code uses the same nouns).
 | **Verlauf** | The typed history of a Termin (`{ at, by, kind, …data }`), rendered to text by the History module. |
 | **Super-Admin / Gruppen-Admin** | Super-Admin manages everything; a Gruppen-Admin manages members and guests of their Gruppe. |
 
-## Modules (in `showtime-mockup.html`)
+## Modules (in `src/domain/`)
 
 | Module | Interface | Notes |
 |---|---|---|
@@ -37,4 +37,4 @@ Domain terms used in Showtime (UI language is German; code uses the same nouns).
 
 UI sheets own their draft and errors (`openSheet({ draft, body(sheet), onOk(sheet) })`); inputs bind with `data-bind`.
 
-Tests: `npm install && npm test` (drives the modules through their interfaces with the fake Places adapter).
+Tests: `npm install && npm test`. `tests/domain.test.ts` drives the modules directly; `tests/ui.test.ts` clicks through the UI in jsdom. Both use the fake Places adapter and a fixed clock.
