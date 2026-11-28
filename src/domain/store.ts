@@ -1,0 +1,86 @@
+import { clone } from './rules';
+import type { Answer, Blocker, FileRef, Group, HistoryEntry, Id, Member, Notice, StoredHistory, StoreSeed, Termin, TerminRecord, Venue } from './types';
+
+/* ───────── Storage seam ─────────
+   Reads return copies; every write is a named change. Adapters:
+   - createMemoryStore: mockup + tests
+   - Supabase (planned): each change maps to one row write
+     (events, options, event_guests, answers, history, blockers, members, groups,
+      group_members/admins/guests, venues, venue_groups, unread).
+   Answers hold only explicit choices. Verlauf and Gäste are their own records. */
+export interface Store {
+  nextId(prefix: string): Id;
+  // reads
+  members(): Member[]; member(id: Id): Member | null;
+  groups(): Group[]; group(id: Id): Group | null;
+  venues(): Venue[]; venue(id: Id): Venue | null;
+  events(): Termin[]; event(id: Id): Termin | null;
+  blockers(): Blocker[];
+  history(eventId: Id): HistoryEntry[];
+  answer(eventId: Id, optionId: Id, memberId: Id): Answer | null;
+  unread(eventId: Id, memberId: Id): Notice[] | null;
+  // writes: Termine
+  createEvent(e: TerminRecord): void;
+  updateEvent(id: Id, patch: Partial<TerminRecord>): void;
+  addGuest(eventId: Id, memberId: Id): void;
+  removeGuest(eventId: Id, memberId: Id): void;
+  addFile(eventId: Id, file: FileRef): void;
+  addHistory(eventId: Id, entry: HistoryEntry): void;
+  setAnswer(eventId: Id, optionId: Id, memberId: Id, value: Answer | null): void;
+  clearAnswers(eventId: Id, optionId: Id): void;
+  markUnread(eventId: Id, memberId: Id, notices: Notice[]): void;
+  clearUnread(eventId: Id, memberId: Id): void;
+  // writes: Blocker
+  addBlocker(b: Blocker): void;
+  removeBlocker(id: Id): void;
+  // writes: people, groups, venues
+  createMember(m: Member): void;
+  updateMember(id: Id, patch: Partial<Member>): void;
+  createGroup(g: Group): void;
+  setGroupList(groupId: Id, list: 'members' | 'admins' | 'guests', memberId: Id, on: boolean): void;
+  createVenue(v: Venue): void;
+  updateVenue(id: Id, patch: Partial<Venue>): void;
+  shareVenue(venueId: Id, groupId: Id): void;
+}
+
+export function createMemoryStore(seed: StoreSeed): Store {
+  const s = clone(seed);
+  const ak = (e: Id, d: Id, m: Id) => `${e}:${d}:${m}`;
+  const withGuests = (e: TerminRecord): Termin => ({ ...clone(e), guests: s.eventGuests.filter(g => g.eventId === e.id).map(g => g.memberId) });
+  const find = <T extends { id: Id }>(list: T[], id: Id): T => { const x = list.find(y => y.id === id); if (!x) throw new Error(`Nicht gefunden: ${id}`); return x; };
+  let seq = 100;
+  return {
+    nextId: prefix => prefix + (seq++),
+    members: () => clone(s.members), member: id => clone(s.members.find(x => x.id === id) ?? null),
+    groups: () => clone(s.groups), group: id => clone(s.groups.find(x => x.id === id) ?? null),
+    venues: () => clone(s.venues), venue: id => clone(s.venues.find(x => x.id === id) ?? null),
+    events: () => s.events.map(withGuests),
+    event: id => { const e = s.events.find(x => x.id === id); return e ? withGuests(e) : null; },
+    blockers: () => clone(s.blockers),
+    history: eid => s.history.filter(h => h.eventId === eid).map(({ eventId: _e, ...h }) => clone(h) as HistoryEntry),
+    answer: (e, d, m) => s.answers[ak(e, d, m)] || null,
+    unread: (e, m) => clone(s.unread[`${e}:${m}`] ?? null),
+
+    createEvent: e => { s.events.push(clone(e)); },
+    updateEvent: (id, p) => { Object.assign(find(s.events, id), clone(p)); },
+    addGuest: (eid, mid) => { if (!s.eventGuests.some(g => g.eventId === eid && g.memberId === mid)) s.eventGuests.push({ eventId: eid, memberId: mid }); },
+    removeGuest: (eid, mid) => { s.eventGuests = s.eventGuests.filter(g => !(g.eventId === eid && g.memberId === mid)); },
+    addFile: (eid, f) => { find(s.events, eid).files.push(clone(f)); },
+    addHistory: (eid, entry) => { s.history.push({ eventId: eid, ...clone(entry) } as StoredHistory); },
+    setAnswer: (e, d, m, v) => { if (v) s.answers[ak(e, d, m)] = v; else delete s.answers[ak(e, d, m)]; },
+    clearAnswers: (e, d) => Object.keys(s.answers).filter(k => k.startsWith(`${e}:${d}:`)).forEach(k => delete s.answers[k]),
+    markUnread: (e, m, notices) => { const k = `${e}:${m}`; s.unread[k] = [...(s.unread[k] || []), ...clone(notices)]; },
+    clearUnread: (e, m) => { delete s.unread[`${e}:${m}`]; },
+
+    addBlocker: b => { s.blockers.push(clone(b)); },
+    removeBlocker: id => { s.blockers = s.blockers.filter(b => b.id !== id); },
+
+    createMember: m => { s.members.push(clone(m)); },
+    updateMember: (id, p) => { Object.assign(find(s.members, id), clone(p)); },
+    createGroup: g => { s.groups.push(clone(g)); },
+    setGroupList: (gid, list, mid, on) => { const g = find(s.groups, gid); g[list] = on ? [...new Set([...g[list], mid])] : g[list].filter(x => x !== mid); },
+    createVenue: v => { s.venues.push(clone(v)); },
+    updateVenue: (id, p) => { Object.assign(find(s.venues, id), clone(p)); },
+    shareVenue: (vid, gid) => { const v = find(s.venues, vid); if (!v.groupIds.includes(gid)) v.groupIds.push(gid); },
+  };
+}

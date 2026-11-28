@@ -1,0 +1,63 @@
+import type { Access } from './access';
+import { guard, isEmail } from './rules';
+import type { Store } from './store';
+import type { Contact, Failed, Group, Id, Member, Venue } from './types';
+
+export interface VenueDraft { id?: Id; name: string; address?: string; contacts?: Contact[]; notes?: string; groupId?: Id }
+
+/* ───────── Org ─────────
+   Venues, groups and people. Same contract as Termine: { errors } for bad input, throw on no access. */
+export function createOrg({ store, access, actor }: { store: Store; access: Access; actor: () => Id }) {
+  return {
+    saveVenue(f: VenueDraft): Failed | { venue: Venue } {
+      if (!(f.name || '').trim()) return { errors: { name: 'Name fehlt.' } };
+      const contacts = (f.contacts || []).filter(c => c.name || c.phone).map(c => ({ name: c.name || '', role: c.role || '', phone: c.phone || '' }));
+      const fields = { name: f.name.trim(), address: (f.address || '').trim(), contacts, notes: f.notes || '' };
+      if (!f.id) {
+        guard(f.groupId && access.can(actor(), 'venue.create', f.groupId));
+        const v: Venue = { id: store.nextId('v'), ...fields, groupIds: [f.groupId!] };
+        store.createVenue(v); return { venue: store.venue(v.id)! };
+      }
+      guard(access.can(actor(), 'venue.edit', store.venue(f.id)));
+      store.updateVenue(f.id, fields); return { venue: store.venue(f.id)! };
+    },
+    shareVenue(vid: Id, gid: Id): void {
+      const venue = store.venue(vid), group = store.group(gid);
+      guard(venue && group && access.can(actor(), 'venue.share', { venue, group }));
+      store.shareVenue(vid, gid);
+    },
+    createGroup(name: string): Failed | { group: Group } {
+      guard(access.can(actor(), 'group.create'));
+      if (!(name || '').trim()) return { errors: { name: 'Name fehlt.' } };
+      const g: Group = { id: store.nextId('g'), name: name.trim(), members: [], admins: [], guests: [] };
+      store.createGroup(g); return { group: g };
+    },
+    /* Adds an existing person (by email) or a new one. */
+    addToGroup(gid: Id, { name, email }: { name?: string; email?: string }): Failed | { member: Member } {
+      const g = store.group(gid); guard(g && access.can(actor(), 'group.manage', g));
+      if (!isEmail(email)) return { errors: { email: 'E-Mail fehlt.' } };
+      const mail = email!.trim().toLowerCase();
+      let m = store.members().find(x => x.email === mail);
+      if (!m) {
+        if (!(name || '').trim()) return { errors: { name: 'Name fehlt.' } };
+        m = { id: store.nextId('m'), name: name!.trim(), email: mail, invited: true, hue: Math.floor(Math.random() * 360) };
+        store.createMember(m);
+      }
+      if (g!.members.includes(m.id)) return { errors: { email: `${m.name.split(' ')[0]} ist schon in ${g!.name}.` } };
+      store.updateMember(m.id, { guest: false, removed: false });
+      store.setGroupList(gid, 'members', m.id, true); return { member: store.member(m.id)! };
+    },
+    removeFromGroup(gid: Id, mid: Id): void {
+      guard(access.can(actor(), 'group.manage', store.group(gid)));
+      store.setGroupList(gid, 'members', mid, false); store.setGroupList(gid, 'admins', mid, false);
+    },
+    /** Switches a person between User and Admin of a group. Returns true when they are now Admin. */
+    toggleAdmin(gid: Id, mid: Id): boolean {
+      guard(access.can(actor(), 'group.roles'));
+      const on = !store.group(gid)!.admins.includes(mid); store.setGroupList(gid, 'admins', mid, on); return on;
+    },
+    forgetGuest(gid: Id, mid: Id): void { guard(access.can(actor(), 'group.manage', store.group(gid))); store.setGroupList(gid, 'guests', mid, false); },
+    setRemoved(mid: Id, removed: boolean): void { guard(access.can(actor(), 'people.manage')); store.updateMember(mid, { removed }); },
+  };
+}
+export type Org = ReturnType<typeof createOrg>;

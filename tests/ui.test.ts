@@ -1,0 +1,66 @@
+// @vitest-environment jsdom
+import { beforeAll, describe, expect, it } from 'vitest';
+import { createDomain, createMemoryStore, fakePlaces, fixedClock } from '../src/domain';
+import { demoSeed } from '../src/demo/seed';
+import { startApp } from '../src/ui/app.js';
+
+/* Boots the real UI in jsdom on the demo data and clicks through it. */
+const state: { me: string; loginEmail: string; loggedIn?: boolean } = { me: 'm1', loginEmail: 'lena@example.de' };
+const errors: string[] = [];
+const $ = (sel: string) => document.querySelector(sel) as HTMLElement | null;
+const text = (sel: string) => $(sel)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+const click = (sel: string) => { const el = $(sel); if (!el) throw new Error('missing ' + sel); el.dispatchEvent(new MouseEvent('click', { bubbles: true })); };
+const go = (hash: string) => { location.hash = hash; window.dispatchEvent(new HashChangeEvent('hashchange')); };
+const set = (sel: string, v: string, type = 'input') => { const el = $(sel) as HTMLInputElement; el.value = v; el.dispatchEvent(new Event(type, { bubbles: true })); };
+const submit = (sel: string) => $(sel)!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+beforeAll(() => {
+  document.body.innerHTML = '<div id="app"><main id="main"></main><nav class="tabbar" id="tabbar"></nav></div><div id="sheet-root"></div><div id="banner"></div><div id="toast"></div>';
+  window.scrollTo = () => {};
+  window.addEventListener('error', e => errors.push(e.message));
+  let app: { refresh(): void } | undefined;
+  const domain = createDomain({ store: createMemoryStore(demoSeed()), clock: fixedClock('2026-11-28'), actor: () => state.me, places: fakePlaces, onPlacesChange: () => app?.refresh() });
+  app = startApp(domain, state);
+});
+
+describe('UI', () => {
+  it('logs in and lists what needs an answer', () => {
+    submit('[data-form=login-email]'); submit('[data-form=login-code]');
+    expect([...document.querySelectorAll('#h-need + .group .row .t')].map(x => x.textContent)).toEqual(['Clubnacht im Gebäude 9', 'Lesung mit Musik', 'Abend in der Kellerbühne', 'Stadtfest – Bühne am Rhein']);
+  });
+  it('asks before a second Ja on the same day', () => {
+    go('#/event/e11');
+    expect(text('.dcard .note')).toBe('Automatisch abgesagt: du spielst „Weihnachtskonzert in der Kulturkirche“');
+    click('[data-act=answer][data-d=d111][data-v=yes]');
+    expect(text('#al-t')).toBe('So., 20. Dez.: trotzdem Ja?');
+    click('[data-act=alert-ok]');
+    expect($('[data-d=d111][data-v=yes]')!.getAttribute('aria-pressed')).toBe('true');
+  });
+  it('shows command errors in the form and keeps the draft on cancel', () => {
+    go('#/list'); click('[data-act=new-event]'); set('#f-venue', '__new', 'change'); click('[data-act=sheet-ok]');
+    expect([...document.querySelectorAll('.sheet .err')].map(e => e.textContent)).toEqual(['Titel fehlt.', 'Datum fehlt.', 'Name der Venue fehlt.']);
+    set('#f-title', 'Behalten'); click('.sheet-h [data-act=sheet-close]'); click('.alert [data-act=sheet-close]');
+    expect(($('#f-title') as HTMLInputElement).value).toBe('Behalten');
+    click('.sheet-h [data-act=sheet-close]'); click('[data-act=alert-ok]');
+  });
+  it('blocker with a conflict needs a decision', () => {
+    go('#/calendar'); click('[data-act=new-blocker]'); set('#b-from', '2027-02-13'); set('#b-to', '2027-02-13'); click('[data-act=sheet-ok]');
+    expect(($('[data-act=sheet-ok]') as HTMLButtonElement).disabled).toBe(true);
+    click('[data-act=b-choice][data-v=no]'); click('[data-act=sheet-ok]');
+    expect(text('#toast')).toBe('Blocker gespeichert, 1 Absage');
+  });
+  it('weather arrives after rendering', async () => {
+    go('#/event/e13');
+    await new Promise(r => setTimeout(r, 20));
+    expect(text('.wxcard')).toContain('Bewölkt');
+  });
+  it('every view renders for every role; guests see no files, Verlauf or edit', () => {
+    for (const who of ['m1', 'm2', 'm5', 'm6', 'm8']) {
+      state.me = who;
+      for (const h of ['#/list', '#/event/e1', '#/event/e4', '#/event/e11', '#/calendar', '#/venues', '#/venue/v2', '#/admin', '#/group/g1', '#/group/all']) go(h);
+    }
+    go('#/event/e4');
+    expect(/Dateien|Verlauf|Gast einladen|Bearbeiten/.test($('main')!.textContent!)).toBe(false);
+    expect(errors).toEqual([]);
+  });
+});
