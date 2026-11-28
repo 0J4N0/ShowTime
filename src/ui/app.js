@@ -78,6 +78,13 @@ export function startApp(domain, S) {
     ['draft', 'Nicht bestätigt', e => e.status === 'draft'],
   ];
   const listHref = () => { const q = new URLSearchParams(); if (S.ui.filter && S.ui.filter !== 'all') q.set('f', S.ui.filter); if (S.ui.group) q.set('g', S.ui.group); const t = q.toString(); return '#/list' + (t ? '?' + t : ''); };
+  /* Termine and venues belong to a group: without one, say what to do instead of showing no "+". */
+  function noGroupHint() {
+    if (access.role(S.me) === 'guest' || myGroups().length) return '';
+    return access.role(S.me) === 'super'
+      ? `<section class="sec"><div class="group"><div class="notes">Termine und Venues gehören immer zu einer Gruppe. Leg zuerst eine Gruppe an – du bist dann automatisch dabei.</div></div><a class="btn primary block" href="#/admin" style="margin-top:8px">Gruppe anlegen</a></section>`
+      : `<section class="sec"><div class="group"><div class="notes">Du bist noch in keiner Gruppe. Bitte einen Admin, dich hinzuzufügen.</div></div></section>`;
+  }
   function viewList() {
     const flt = FILTERS.find(f => f[0] === S.ui.filter);
     const groups = myGroups();
@@ -92,7 +99,7 @@ export function startApp(domain, S) {
     const upcoming = evs.filter(e => !need.includes(e) && present.isUpcoming(e));
     const past = evs.filter(e => !present.isUpcoming(e)).reverse();
     return topbar(`<div class="tb-left" role="group" aria-label="Filter">${chips}</div>`, `${can('event.create') ? `<button class="tb-btn" data-act="new-event" aria-label="Neuer Termin">${IC.plus}</button>` : ''}${avatarBtn()}`) +
-      `<h1 class="sr">Termine</h1>` +
+      `<h1 class="sr">Termine</h1>` + noGroupHint() +
       (need.length ? `<section class="sec" aria-labelledby="h-need"><h2 class="sec-h" id="h-need">Deine Antwort fehlt <span class="aside num">${need.length}</span></h2><div class="group">${need.map(row).join('')}</div></section>` : '') +
       `<section class="sec" aria-labelledby="h-up"><h2 class="sec-h" id="h-up">Kommend</h2><div class="group">${upcoming.length ? upcoming.map(row).join('') : `<p class="empty">${flt ? 'Keine offenen Entwürfe.' : access.role(S.me) === 'guest' ? 'Keine Einladungen.' : 'Keine Termine.'}</p>`}</div></section>` +
       (past.length ? `<section class="sec"><div class="group"><details class="plain" ${S.ui.pastOpen ? 'open' : ''} data-toggle="pastOpen"><summary><span style="font-weight:600">Vergangen & abgesagt</span>&nbsp;<span class="muted num">${past.length}</span>${IC.chevR.replace('<svg', '<svg class="chev"')}</summary><div class="group" style="border-radius:0">${past.map(row).join('')}</div></details></div></section>` : '');
@@ -229,7 +236,7 @@ export function startApp(domain, S) {
       <span class="body"><span class="t" style="display:block">${esc(v.name)}</span><span class="s" style="display:block">${esc(city(v.address) || 'Ort offen')}</span>
       <span class="m"><span class="num">${evs.length} ${evs.length === 1 ? 'Termin' : 'Termine'}</span>${next ? `<span>Nächster: ${esc(shortDate(sortDate(next)))}</span>` : ''}</span></span>${IC.rowChev}</a>`;
     const withNext = list.filter(x => x.next), rest = list.filter(x => !x.next);
-    return topbar('<span></span>', `${can('venue.create') ? `<button class="tb-btn" data-act="new-venue" aria-label="Neue Venue">${IC.plus}</button>` : ''}${avatarBtn()}`) + `<h1 class="sr">Venues</h1>
+    return topbar('<span></span>', `${can('venue.create') ? `<button class="tb-btn" data-act="new-venue" aria-label="Neue Venue">${IC.plus}</button>` : ''}${avatarBtn()}`) + `<h1 class="sr">Venues</h1>${noGroupHint()}
       ${withNext.length ? `<section class="sec"><h2 class="sec-h">Mit Terminen</h2><div class="group">${withNext.map(vrow).join('')}</div></section>` : ''}
       ${rest.length ? `<section class="sec"><h2 class="sec-h">Weitere</h2><div class="group">${rest.map(vrow).join('')}</div></section>` : ''}`;
   }
