@@ -7,14 +7,15 @@ type DemoState = Omit<StoreSeed, 'events' | 'history' | 'eventGuests'> & { event
 
 function demoState(): DemoState {
   const H = (at: string, by: Id, kind: HistoryEntry['kind'], data: object = {}) => ({ at, by, kind, ...data }) as HistoryEntry;
+  /* Phone numbers are Bundesnetzagentur "Drama Numbers" (Berlin 030 23125 000–999): reserved for media, never assigned to anyone. */
   const contacts = {
-    g9: [ { name: 'Katrin Vogel', role: 'Booking', phone: '+49 221 5559 1201' }, { name: 'Ali Demir', role: 'Technik', phone: '+49 151 5550 4410' } ],
-    kk: [ { name: 'Gabriele Sommer', role: 'Veranstaltungsbüro', phone: '+49 221 5557 3380' } ],
-    rw: [ { name: 'Henrik Albers', role: 'Programm', phone: '+49 211 5554 0921' } ],
-    kb: [ { name: 'Nora Lindqvist', role: 'Booking', phone: '+49 40 5552 7718' }, { name: 'Bernd Ott', role: 'Technik', phone: '+49 160 5559 0042' } ],
-    gh: [ { name: 'Clara Berger', role: 'Braut', phone: '+49 172 5553 8811' } ],
-    sh: [ { name: 'Dr. Ute Krämer', role: 'Dramaturgie', phone: '+49 234 5553 3311' } ],
-    lh: [ { name: 'Petra Lang', role: 'Programm', phone: '+49 221 5551 2040' } ],
+    g9: [ { name: 'Katrin Vogel', role: 'Booking', phone: '+49 30 23125 101' }, { name: 'Ali Demir', role: 'Technik', phone: '+49 30 23125 102' } ],
+    kk: [ { name: 'Gabriele Sommer', role: 'Veranstaltungsbüro', phone: '+49 30 23125 103' } ],
+    rw: [ { name: 'Henrik Albers', role: 'Programm', phone: '+49 30 23125 104' } ],
+    kb: [ { name: 'Nora Lindqvist', role: 'Booking', phone: '+49 30 23125 105' }, { name: 'Bernd Ott', role: 'Technik', phone: '+49 30 23125 106' } ],
+    gh: [ { name: 'Clara Berger', role: 'Braut', phone: '+49 30 23125 107' } ],
+    sh: [ { name: 'Dr. Ute Krämer', role: 'Dramaturgie', phone: '+49 30 23125 108' } ],
+    lh: [ { name: 'Petra Lang', role: 'Programm', phone: '+49 30 23125 109' } ],
   };
   const venues = [
     { id: 'v1', name: 'Gebäude 9', address: 'Deutz-Mülheimer Str. 127, 51063 Köln', contacts: contacts.g9, notes: 'Backline vom Haus (Drums + Bass-Amp). Laden über die Rampe hinten links.', groupIds: ['g1'] },

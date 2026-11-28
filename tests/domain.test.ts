@@ -3,6 +3,14 @@ import { boot, ok } from './helpers';
 
 const NO_ACCESS = 'Keine Berechtigung';
 
+describe('demo data', () => {
+  it('only uses reserved, unassigned phone numbers (Drama Numbers, Berlin 030 23125 xxx)', () => {
+    const phones = boot().store.venues().flatMap(v => v.contacts.map(c => c.phone));
+    expect(phones.length).toBeGreaterThan(0);
+    for (const p of phones) expect(p).toMatch(/^\+49 30 23125 \d{3}$/);
+  });
+});
+
 describe('storage seam', () => {
   it('reads are copies: editing one changes nothing', () => {
     const { E } = boot();
