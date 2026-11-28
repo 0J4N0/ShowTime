@@ -1,0 +1,1886 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#242A3B" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Showtime">
+<title>Showtime</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#F2F2F7; --cell:#FFFFFF; --fill:rgba(118,118,128,.12); --fill2:rgba(118,118,128,.08);
+  --text:#000; --text2:rgba(60,60,67,.62); --text3:rgba(60,60,67,.34);
+  --sep:rgba(60,60,67,.2);
+  --accent:#242A3B; --accent-ink:#FFFFFF; --tint:rgba(36,42,59,.08);
+  --btn2-bg:#FFFFFF; --btn2-ink:#242A3B; --btn2-line:#242A3B;
+  --draft-ink:#242A3B; --tab-on:#242A3B; --badge-bg:#E5E5EA;
+  --yes:#2DB14E; --maybe:#F29A0C; --no:#E5383B; --pend:rgba(118,118,128,.26); --blk:#8E8E93;
+  --warn-bg:#FFF3DE; --warn-ink:#8A4B00;
+  --glass:rgba(249,249,251,.8); --shadow:0 12px 32px rgba(0,0,0,.14);
+  --av-l:88%; --av-ink:32%;
+  --sheet:#F2F2F7; --sheet-cell:#FFFFFF;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#242A3B; --cell:#2E3548; --fill:rgba(118,118,128,.24); --fill2:rgba(118,118,128,.14);
+    --text:#FFF; --text2:rgba(235,235,245,.6); --text3:rgba(235,235,245,.3);
+    --sep:rgba(84,84,88,.6);
+    --accent:#A02F2E; --accent-ink:#FFFFFF; --tint:rgba(160,47,46,.22);
+    --btn2-bg:#FFFFFF; --btn2-ink:#242A3B; --btn2-line:transparent;
+    --draft-ink:#FFFFFF; --tab-on:#FFFFFF; --badge-bg:#3B4358;
+    --yes:#30D158; --maybe:#FF9F0A; --no:#FF453A; --pend:rgba(118,118,128,.42); --blk:#98989D;
+    --warn-bg:rgba(255,159,10,.14); --warn-ink:#FFC56B;
+    --glass:rgba(36,42,59,.82); --shadow:0 12px 32px rgba(0,0,0,.6);
+    --av-l:26%; --av-ink:82%;
+    --sheet:#2E3548; --sheet-cell:#384056;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+    --bg:#242A3B; --cell:#2E3548; --fill:rgba(118,118,128,.24); --fill2:rgba(118,118,128,.14);
+    --text:#FFF; --text2:rgba(235,235,245,.6); --text3:rgba(235,235,245,.3);
+    --sep:rgba(84,84,88,.6);
+    --accent:#A02F2E; --accent-ink:#FFFFFF; --tint:rgba(160,47,46,.22);
+    --btn2-bg:#FFFFFF; --btn2-ink:#242A3B; --btn2-line:transparent;
+    --draft-ink:#FFFFFF; --tab-on:#FFFFFF; --badge-bg:#3B4358;
+    --yes:#30D158; --maybe:#FF9F0A; --no:#FF453A; --pend:rgba(118,118,128,.42); --blk:#98989D;
+    --warn-bg:rgba(255,159,10,.14); --warn-ink:#FFC56B;
+    --glass:rgba(36,42,59,.82); --shadow:0 12px 32px rgba(0,0,0,.6);
+    --av-l:26%; --av-ink:82%;
+    --sheet:#2E3548; --sheet-cell:#384056;
+}
+:root[data-theme="light"]{color-scheme: light}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--bg);scroll-padding-top:64px;scroll-padding-bottom:100px}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Helvetica Neue",sans-serif;letter-spacing:-.01em;-webkit-font-smoothing:antialiased;touch-action:manipulation;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+body.modal-open{overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.num{font-variant-numeric:tabular-nums}
+
+#app{max-width:480px;margin:0 auto;min-height:100dvh;position:relative;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+#app.no-tabs{padding-bottom:0}
+
+/* top bar + large title */
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:calc(env(safe-area-inset-top) + 6px) 16px 6px;background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+.topbar.scrolled{box-shadow:0 .5px 0 var(--sep)}
+.tb-right{display:flex;align-items:center;gap:10px}
+.tb-left{display:flex;align-items:center;gap:8px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.tb-left::-webkit-scrollbar{display:none}
+.tb-left .chip{height:32px;padding:0 12px}
+.mnav button{width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--accent-ink);border-radius:50%;flex:none}
+.mnav button:hover{opacity:.85}
+.mnav{gap:6px;margin-left:0}
+.mnav svg{width:20px;height:20px}
+.chips.people{padding:2px 16px 12px;margin:0}
+.chips.people .chip{padding:0 12px 0 6px;height:32px;font-size:15px}
+.cal-grid button.blk .n{box-shadow:inset 0 0 0 1px var(--blk)}
+.mlabel{font-size:17px;font-weight:600;min-width:128px;text-align:center}
+main > .topbar + .sec, main > .topbar + h1.sr + .sec, main > .topbar + h1.sr + .chips{margin-top:8px}
+.back{display:flex;align-items:center;gap:2px;background:var(--accent);color:var(--accent-ink);border-radius:17px;padding:0 14px 0 6px;min-height:34px;font-size:15px;font-weight:600}
+.back svg{width:20px;height:20px}
+.tb-btn{background:var(--accent);color:var(--accent-ink);border-radius:17px;min-height:34px;min-width:34px;padding:0 14px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600}
+.tb-btn[aria-label]{padding:0}
+.tb-btn:hover,.back:hover{opacity:.85}
+.tb-btn svg{width:20px;height:20px}
+.tb-right{gap:10px}
+.big{font-size:34px;line-height:1.12;font-weight:700;letter-spacing:-.025em;margin:2px 16px 14px;text-wrap:balance}
+
+/* grouped lists */
+.sec{margin:0 16px 26px}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 7px;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.sec-h .aside{font-size:15px;font-weight:400;color:var(--text2)}
+.sec-foot{margin:7px 16px 0;font-size:13px;color:var(--text2)}
+.group{background:var(--cell);border-radius:12px;overflow:hidden}
+.group > * + *{box-shadow:inset 0 .5px 0 var(--sep)}
+.cell{display:flex;align-items:center;gap:12px;padding:11px 16px;min-height:44px}
+.cell .grow{flex:1;min-width:0}
+.cell .k{color:var(--text2);font-size:15px}
+.muted{color:var(--text2)}
+.small{font-size:13px}
+.trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* event rows */
+.row{display:flex;align-items:center;gap:13px;padding:12px 14px 12px 12px;position:relative;transition:background-color .15s}
+.row:hover{background:var(--fill2)}
+.row:active{background:var(--fill)}
+.row .body{flex:1;min-width:0}
+.row .t{font-weight:600;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .s{font-size:15px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .m{font-size:13px;color:var(--text2);margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.row .chev{width:9px;height:14px;color:var(--text3);flex:none}
+.row.is-cancelled .t{text-decoration:line-through;color:var(--text2)}
+.unread{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
+.need{color:var(--text);font-weight:600}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
+.dot.yes{background:var(--yes)}.dot.maybe{background:var(--maybe)}.dot.no{background:var(--no)}.dot.pending{background:var(--pend)}.dot.blocked{background:repeating-linear-gradient(135deg,var(--blk) 0 2px,transparent 2px 4px);box-shadow:inset 0 0 0 1px var(--blk)}
+
+/* the ticket stub */
+.tix{position:relative;flex:none;width:50px;height:60px;box-sizing:border-box;padding:0;justify-content:center;border-radius:9px;text-align:center;display:flex;flex-direction:column;align-items:center;background:var(--accent);color:var(--accent-ink);line-height:1}
+.tix::before,.tix::after{content:"";position:absolute;top:50%;width:8px;height:8px;border-radius:50%;background:var(--cell);transform:translateY(-50%)}
+.tix::before{left:-4px}.tix::after{right:-4px}
+.tix .wd{font-size:11px;font-weight:600;opacity:.85}
+.tix .dn{font-size:23px;font-weight:700;letter-spacing:-.03em;margin:2px 0 1px;font-variant-numeric:tabular-nums}
+.tix .mo{font-size:11px;font-weight:500;opacity:.85}
+.tix.draft{background:transparent;color:var(--draft-ink);border:2px solid var(--accent)}
+.tix.draft::before,.tix.draft::after{display:none}
+.tix.past,.tix.cancelled{background:var(--fill);color:var(--text2)}
+.tix.cancelled .dn{text-decoration:line-through;text-decoration-thickness:2px}
+.tix .more{position:absolute;right:-7px;top:-7px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--cell)}
+
+/* pills */
+.pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px;border-radius:12px;font-size:13px;font-weight:600}
+.pill.draft{color:var(--draft-ink);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.pill.conf{background:var(--accent);color:var(--accent-ink)}
+.pill.cancelled{background:var(--fill);color:var(--text2)}
+.pill.past{background:var(--fill);color:var(--text2)}
+
+/* detail head */
+.dhead{margin:4px 16px 20px}
+.dhead .tags{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.dhead h1{font-size:30px;line-height:1.12;font-weight:700;letter-spacing:-.025em;margin:6px 0 10px;text-wrap:balance;overflow-wrap:anywhere}
+.dhead.cancelled h1{text-decoration:line-through;color:var(--text2)}
+.who{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--text2)}
+.who b{color:var(--text);font-weight:600}
+.callout{margin:0 16px 22px;padding:12px 14px;border-radius:12px;background:var(--tint);font-size:15px;display:flex;gap:10px;align-items:flex-start}
+.callout svg{width:20px;height:20px;flex:none;color:var(--accent);margin-top:1px}
+.callout.warn{background:var(--warn-bg);color:var(--warn-ink)}
+.callout.warn svg{color:currentColor}
+
+/* date cards */
+.dcard{background:var(--cell);border-radius:14px;padding:14px 16px 14px;margin-bottom:10px}
+.dcard.confirmed{box-shadow:inset 0 0 0 2px var(--accent)}
+.dcard.locked > :not(.btn-line){opacity:.5}
+.dcard .dt{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.dcard .dt h3{margin:0;font-size:17px;font-weight:600}
+.dcard .times{font-size:15px;color:var(--text2);margin-top:2px}
+.tag{font-size:12px;font-weight:600;color:var(--accent-ink);background:var(--accent);border-radius:7px;padding:2px 8px;white-space:nowrap}
+.seg{display:grid;grid-template-columns:repeat(2,1fr);gap:2px;padding:2px;margin:12px 0 12px;background:var(--fill);border-radius:9px}
+.seg button{height:34px;border-radius:7px;font-size:15px;font-weight:500;transition:background-color .15s,color .15s}
+.seg button:hover:not([disabled]){background:var(--fill2)}
+.seg button[aria-pressed="true"]{font-weight:600;color:#fff}
+.seg button.yes[aria-pressed="true"]{background:var(--yes)}
+.seg button.maybe[aria-pressed="true"]{background:var(--maybe)}
+.seg button.no[aria-pressed="true"]{background:var(--no)}
+.seg button[disabled]{cursor:default}
+.wxs{display:inline-flex;align-items:center;gap:2px;color:var(--text)}
+.wxcard{margin:0 16px 22px;padding:14px 16px;border-radius:14px;background:var(--cell);display:flex;align-items:center;gap:14px}
+.wxcard .big{font-size:40px;line-height:1}
+.wxcard .t{font-size:20px}
+.wxcard .t b{font-size:24px;font-weight:700;margin-right:4px}
+.wxcard .s{font-size:15px;color:var(--text2);margin-top:2px}
+.wx{margin:6px 0 0;font-size:15px;display:flex;align-items:center;gap:6px}
+.wx .ic{font-size:20px;line-height:1}
+.note{font-size:13px;color:var(--text2);margin:-4px 0 10px}
+.note.warn{color:var(--warn-ink);background:var(--warn-bg);padding:8px 10px;border-radius:8px;margin:0 0 10px}
+.bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--fill);gap:2px}
+.bar span{display:block;height:100%}
+.bar .yes{background:var(--yes)}.bar .maybe{background:var(--maybe)}.bar .no{background:var(--no)}.bar .pending{background:var(--pend)}
+.bar .blocked{background:repeating-linear-gradient(135deg,var(--blk) 0 3px,transparent 3px 6px)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:13px;color:var(--text2)}
+.legend b{color:var(--text);font-weight:600}
+details.who-list{margin-top:10px;font-size:15px}
+details.who-list summary,details.plain summary{cursor:pointer;color:var(--text);font-weight:600;list-style:none;min-height:32px;display:flex;align-items:center}
+details summary::-webkit-details-marker{display:none}
+.who-grid{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:12px 0 0;padding-top:12px;box-shadow:inset 0 .5px 0 var(--sep);font-size:15px}
+.who-grid dt{color:var(--text2)}
+.who-grid dd{margin:0}
+.btn-line{margin-top:12px;display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:12px;font-weight:600;font-size:17px;transition:background-color .15s,opacity .15s}
+.btn svg{width:20px;height:20px;flex:none}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{opacity:.88}
+.btn.tinted{background:var(--btn2-bg);color:var(--btn2-ink);box-shadow:inset 0 0 0 1.5px var(--btn2-line)}
+.btn.tinted:hover{opacity:.85}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.btn.small{min-height:36px;font-size:15px;padding:0 14px;border-radius:10px}
+.focus-list{margin-top:10px;font-size:15px}
+.focus-list p{margin:4px 0}
+
+.linkcell{color:var(--text2)}
+.vmark{width:50px;height:50px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:17px;letter-spacing:-.02em}
+.seg.theme{margin:0}
+.seg.theme button[aria-pressed="true"]{background:var(--cell);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.vsum{padding:11px 16px;font-size:15px;color:var(--text2)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 16px 18px;margin-top:-4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:17px;background:var(--fill);font-size:15px;font-weight:500;transition:background-color .15s,color .15s}
+.chip:hover{background:var(--fill2)}
+.chip .cn{font-size:13px;color:var(--text2)}
+.chip[aria-pressed="true"]{background:var(--text);color:var(--bg)}
+.chip[aria-pressed="true"] .cn{color:inherit;opacity:.7}
+.suggest{padding:2px 0 6px}
+.suggest[hidden]{display:none}
+.suggest button{display:block;width:100%;text-align:left;padding:8px 16px 8px 46px;position:relative;transition:background-color .15s}
+.suggest button:hover{background:var(--fill2)}
+.suggest button svg{position:absolute;left:16px;top:10px;width:18px;height:18px;color:var(--accent)}
+.suggest .sn{display:block;font-size:15px;font-weight:600}
+.suggest .sa{display:block;font-size:13px;color:var(--text2)}
+.suggest .sg-attr{font-size:11px;color:var(--text3);padding:4px 16px 0 46px}
+.act-cell{margin:8px 12px;width:calc(100% - 24px);justify-content:center;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:600;transition:opacity .15s}
+.act-cell:hover{opacity:.85}
+.act-cell.danger{background:var(--no);color:#fff}
+.group > .act-cell, .group > .add{box-shadow:none}
+.pick{width:100%;text-align:left;transition:background-color .15s}
+.pick:hover{background:var(--fill2)}
+.pick[aria-pressed="true"]{background:var(--fill)}
+.icon{width:20px;height:20px;flex:none}
+.icobox{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex:none;background:var(--accent);color:var(--accent-ink)}
+.icobox svg{width:18px;height:18px}
+.notes{padding:12px 16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px}
+.hist{padding:4px 0}
+.hist li{list-style:none;padding:9px 16px;font-size:15px}
+.hist ul{margin:0;padding:0}
+.hist .when{font-size:13px;color:var(--text2)}
+.late{display:inline-block;font-size:12px;font-weight:600;color:var(--warn-ink);background:var(--warn-bg);border-radius:6px;padding:1px 6px;margin-left:6px}
+details.plain > summary{padding:0 16px;min-height:44px;color:var(--text)}
+details.plain > summary .chev{margin-left:auto;width:14px;height:14px;color:var(--text3);transition:transform .2s}
+details.plain[open] > summary .chev{transform:rotate(90deg)}
+
+/* avatars */
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex:none;font-weight:600;background:hsl(var(--h) 45% var(--av-l));color:hsl(var(--h) 50% var(--av-ink));letter-spacing:0}
+.avatar-btn{border-radius:50%;display:flex;min-height:44px;align-items:center}
+.badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:7px;background:var(--badge-bg);color:var(--text);white-space:nowrap}
+.badge.acc{background:var(--accent);color:var(--accent-ink)}
+
+/* tab bar */
+.tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:30;display:flex;justify-content:space-around;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 -.5px 0 var(--sep)}
+.tabbar[hidden]{display:none}
+.tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:500;color:var(--text2);padding:2px 0;min-height:44px;position:relative}
+.tabbar a svg{width:26px;height:26px}
+.tabbar a[aria-current="page"]{color:var(--tab-on)}
+.tabbar .tb-badge{position:absolute;top:0;left:calc(50% + 6px);min-width:17px;height:17px;border-radius:9px;background:var(--no);color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;padding:0 4px}
+
+/* calendar */
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin:0 16px 10px}
+.cal-head h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.cal-head .navs{display:flex;gap:4px}
+.cal-head .navs button{width:44px;height:44px;border-radius:50%;color:var(--accent);display:flex;align-items:center;justify-content:center}
+.cal-head .navs button:hover{background:var(--fill2)}
+.cal-head svg{width:20px;height:20px}
+.cal{margin:0 12px 20px;background:var(--cell);border-radius:14px;padding:10px 6px 8px}
+.cal-wd,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.cal-wd span{text-align:center;font-size:12px;font-weight:600;color:var(--text2);padding-bottom:6px}
+.cal-grid button{height:54px;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:5px;border-radius:10px;font-size:16px;font-variant-numeric:tabular-nums;transition:background-color .15s}
+.cal-grid button:hover{background:var(--fill2)}
+.cal-grid button .n{width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.cal-grid button.today .n{color:var(--draft-ink);font-weight:700;box-shadow:inset 0 0 0 2px var(--accent)}
+.cal-grid button[aria-pressed="true"] .n{background:var(--text);color:var(--bg);font-weight:600}
+.cal-grid button.past{color:var(--text3)}
+.marks{display:flex;gap:3px;height:6px;align-items:center}
+.marks i{width:6px;height:6px;border-radius:50%;display:block}
+.marks i.c{background:var(--accent)}
+.marks i.d{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.marks i.b{width:10px;height:4px;border-radius:2px;background:var(--blk)}
+
+/* sheets */
+#sheet-root{position:fixed;inset:0;z-index:50;display:none}
+#sheet-root.open{display:block}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.38);animation:fade .25s ease}
+.sheet{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:480px;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;background:var(--sheet);border-radius:14px 14px 0 0;box-shadow:var(--shadow);animation:up .32s cubic-bezier(.2,.8,.2,1);overscroll-behavior:contain}
+.sheet .group{background:var(--sheet-cell)}
+.sheet .group > * + *{box-shadow:inset 0 .5px 0 var(--sep)}
+.sheet-h{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:8px 8px 6px;min-height:56px}
+.sheet-h h2{margin:0;font-size:17px;font-weight:600;text-align:center}
+.sheet-h .l{justify-self:start}.sheet-h .r{justify-self:end}
+.sheet-h button{min-height:34px;padding:0 14px;border-radius:17px;font-size:15px;font-weight:600;background:var(--btn2-bg);color:var(--btn2-ink);box-shadow:inset 0 0 0 1.5px var(--btn2-line);margin:0 6px}
+.sheet-h button:hover{opacity:.85}
+.sheet-h .r button{background:var(--accent);color:var(--accent-ink);box-shadow:none}
+.sheet-b{overflow-y:auto;padding:8px 0 calc(env(safe-area-inset-bottom) + 24px);overscroll-behavior:contain}
+.alert{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(300px,calc(100% - 64px));background:var(--glass);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);border-radius:14px;text-align:center;overflow:hidden;animation:pop .22s ease}
+.alert .ab{padding:18px 16px 16px}
+.alert h2{margin:0 0 4px;font-size:17px;font-weight:600}
+.alert p{margin:0;font-size:13px}
+.alert .ac{display:grid;grid-template-columns:1fr 1fr;box-shadow:inset 0 .5px 0 var(--sep)}
+.alert .ac{gap:8px;padding:0 12px 12px;box-shadow:none}
+.alert .ac button{min-height:42px;font-size:16px;font-weight:600;border-radius:11px;background:var(--btn2-bg);color:var(--btn2-ink);box-shadow:inset 0 0 0 1.5px var(--btn2-line)}
+.alert .ac button + button{background:var(--accent);color:var(--accent-ink);box-shadow:none}
+.alert .ac button.danger{background:var(--no);color:#fff}
+.alert .ac button:hover{background:var(--fill2)}
+@keyframes up{from{transform:translate(-50%,100%)}}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-50%) scale(1.08)}}
+
+/* form fields */
+.field{display:flex;align-items:center;gap:12px;padding:0 16px;min-height:44px}
+.field label,.field .lab{flex:none;width:132px;font-size:17px}
+.field input,.field select,.field textarea{flex:1;min-width:0;border:0;background:transparent;padding:11px 0;outline:none;text-align:right}
+.field input:focus-visible,.field select:focus-visible,.field textarea:focus-visible{outline:none}
+.field:focus-within{background:var(--fill2)}
+.field.col{flex-direction:column;align-items:stretch;gap:0;padding-top:4px}
+.field.col label{width:auto;font-size:13px;color:var(--text2);padding-top:6px}
+.field.col input,.field.col textarea{text-align:left;padding:4px 0 10px}
+.field textarea{min-height:96px;resize:vertical}
+.field select{appearance:none;-webkit-appearance:none;background-color:transparent;color:var(--accent);text-align-last:right;cursor:pointer}
+.field select option{background-color:var(--cell);color:var(--text)}
+input::placeholder,textarea::placeholder{color:var(--text3)}
+.err{color:var(--no);font-size:13px;margin:6px 16px 0}
+.date-edit{padding:10px 16px 12px}
+.date-edit .top{display:flex;align-items:center;gap:10px}
+.date-edit .top input{flex:1;min-width:0}
+.date-edit .times{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.date-edit label{font-size:12px;color:var(--text2);display:flex;flex-direction:column;gap:3px}
+.date-edit input{border:0;background:var(--fill);border-radius:8px;padding:7px 8px;min-height:36px;width:100%}
+.date-edit input:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+.rm{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--no);flex:none;border-radius:50%}
+.rm:hover{background:var(--fill2)}
+.rm svg{width:22px;height:22px}
+.add{margin:8px 12px;width:calc(100% - 24px);display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;min-height:44px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:600;transition:opacity .15s}
+.add:hover{opacity:.85}
+.add:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+.add svg{width:20px;height:20px}
+.contact-edit{padding:6px 16px 10px;display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+.contact-edit input{border:0;background:var(--fill);border-radius:8px;padding:7px 8px;min-height:36px;width:100%}
+.contact-edit .full{grid-column:1 / span 2}
+.contact-edit label{font-size:12px;color:var(--text2);display:flex;flex-direction:column;gap:3px}
+
+/* conflict */
+.conf{padding:12px 16px}
+.conf .ct{font-weight:600}
+.conf .seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.conf .seg2 button{min-height:40px;border-radius:10px;background:var(--fill);font-size:15px;font-weight:500;transition:background-color .15s}
+.conf .seg2 button:hover{background:var(--fill2)}
+.conf .seg2 button[aria-pressed="true"].no{background:var(--no);color:#fff;font-weight:600}
+.conf .seg2 button[aria-pressed="true"].keep{background:var(--yes);color:#fff;font-weight:600}
+
+/* login */
+.login{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:40px 28px calc(env(safe-area-inset-bottom) + 40px);max-width:420px;margin:0 auto}
+.brand{display:flex;flex-direction:column;align-items:flex-start;gap:18px;margin-bottom:36px}
+.brand .tix{width:66px;padding:9px 0 10px;border-radius:12px}
+.brand .tix .dn{font-size:32px}
+.brand .tix::before,.brand .tix::after{background:var(--bg);width:11px;height:11px}
+.brand .tix::before{left:-5.5px}.brand .tix::after{right:-5.5px}
+.brand h1{font-size:40px;font-weight:700;letter-spacing:-.035em;margin:0;line-height:1}
+.brand p{margin:0;color:var(--text2);font-size:17px;max-width:30ch}
+.login .group{margin-bottom:12px}
+.login .field input{text-align:left}
+.login .field label{width:auto}
+.hint{font-size:13px;color:var(--text2);margin-top:16px}
+.code-input{letter-spacing:.4em;font-size:22px!important;font-variant-numeric:tabular-nums}
+
+/* invite */
+.invite{padding:14px 16px}
+.invite .msg{background:var(--fill2);border-radius:10px;padding:10px 12px;font-size:15px;white-space:pre-wrap;margin:8px 0 12px;overflow-wrap:anywhere}
+.invite .lnk{font-size:15px;color:var(--accent);overflow-wrap:anywhere}
+
+/* banner + toast */
+#banner{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);z-index:70;width:calc(100% - 16px);max-width:464px;transform:translate(-50%,-140%);transition:transform .45s cubic-bezier(.2,.9,.25,1.1)}
+#banner.show{transform:translate(-50%,0)}
+#banner button{width:100%;text-align:left;display:flex;gap:10px;padding:12px 14px;border-radius:22px;background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(28px);backdrop-filter:saturate(180%) blur(28px);box-shadow:var(--shadow)}
+#banner .appic{width:38px;height:38px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex:none}
+#banner .bt{display:flex;justify-content:space-between;font-size:13px;color:var(--text2)}
+#banner .bh{font-size:15px;font-weight:600}
+#banner .bb{font-size:15px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translate(-50%,20px);opacity:0;z-index:60;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:15px;font-weight:500;transition:opacity .2s,transform .2s;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+.empty{padding:22px 16px;text-align:center;color:var(--text2);font-size:15px}
+.subtle-sep{height:8px}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="main"></main>
+  <nav class="tabbar" id="tabbar" aria-label="Hauptnavigation"></nav>
+</div>
+<div id="sheet-root"></div>
+<div id="banner" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+
+/* ───────── Formatting (Intl, de-DE) ───────── */
+const D = iso => new Date(iso + 'T12:00:00Z');
+const F = o => new Intl.DateTimeFormat('de-DE', { timeZone: 'UTC', ...o });
+const fWd = F({ weekday: 'short' }), fMo = F({ month: 'short' }), fLong = F({ weekday: 'long', day: 'numeric', month: 'long' }),
+      fLongY = F({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+      fMed = F({ weekday: 'short', day: 'numeric', month: 'short' }), fMedY = F({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }),
+      fShort = F({ day: 'numeric', month: 'short' }), fMonthY = F({ month: 'long', year: 'numeric' }),
+      fStamp = F({ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const sameYear = iso => iso.slice(0, 4) === clock.today().slice(0, 4);
+const wd = iso => fWd.format(D(iso)).replace('.', '');
+const dayNum = iso => D(iso).getUTCDate();
+const mo = iso => fMo.format(D(iso)).replace('.', '');
+const longDate = iso => (sameYear(iso) ? fLong : fLongY).format(D(iso));
+const medDate = iso => (sameYear(iso) ? fMed : fMedY).format(D(iso));
+const shortDate = iso => fShort.format(D(iso));
+const rangeTxt = (a, b) => a === b ? medDate(a) : `${shortDate(a)} – ${shortDate(b)}${sameYear(b) ? '' : ' ' + b.slice(0, 4)}`;
+const stamp = ts => fStamp.format(new Date(ts));
+const fileSize = n => n >= 1e6
+  ? new Intl.NumberFormat('de-DE', { style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 }).format(n / 1e6)
+  : new Intl.NumberFormat('de-DE', { style: 'unit', unit: 'kilobyte', maximumFractionDigits: 0 }).format(n / 1e3);
+const addDays = (iso, n) => { const d = D(iso); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const city = addr => (addr || '').split(',').pop().replace(/\d{5}/, '').trim();
+
+/* ───────── Icons ───────── */
+const svg = (p, vb = '0 0 24 24') => `<svg viewBox="${vb}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const IC = {
+  chevL: svg('<path d="M15 5l-7 7 7 7"/>'),
+  chevR: svg('<path d="M9 5l7 7-7 7"/>'),
+  rowChev: `<svg class="chev" viewBox="0 0 9 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5L7 7l-5.5 5.5"/></svg>`,
+  plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  plusC: svg('<circle cx="12" cy="12" r="9.5" fill="currentColor" stroke="none"/><path d="M12 8v8M8 12h8" stroke="var(--cell)"/>'),
+  minusC: svg('<circle cx="12" cy="12" r="9.5" fill="currentColor" stroke="none"/><path d="M8 12h8" stroke="#fff"/>'),
+  list: svg('<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1" fill="currentColor"/><circle cx="3.5" cy="12" r="1" fill="currentColor"/><circle cx="3.5" cy="18" r="1" fill="currentColor"/>'),
+  cal: svg('<rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>'),
+  block: svg('<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>'),
+  shield: svg('<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6L12 3z"/><path d="M9 12l2 2 4-4"/>'),
+  pin: svg('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+  phone: svg('<path d="M5 3.5h3.5l1.8 4.5-2.3 1.4a11 11 0 005.6 5.6l1.4-2.3 4.5 1.8V18a2.5 2.5 0 01-2.5 2.5C10 20.5 3.5 14 3.5 6A2.5 2.5 0 015 3.5z"/>'),
+  doc: svg('<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5"/>'),
+  img: svg('<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/>'),
+  clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  alert: svg('<path d="M12 3.5l9.5 16.5h-19L12 3.5z"/><path d="M12 10v4.5M12 17.2v.3"/>'),
+  people: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.8"/><path d="M17 14.2c2.7.3 4.5 2.4 4.5 5.3"/>'),
+  guest: svg('<circle cx="10" cy="8" r="3.8"/><path d="M3 20.5c0-3.9 3.1-6.5 7-6.5 1.4 0 2.7.3 3.8.9"/><path d="M18.5 14v7M15 17.5h7"/>'),
+  copy: svg('<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>'),
+  share: svg('<path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/>'),
+  trash: svg('<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>'),
+  upload: svg('<path d="M12 16V4M7.5 8.5L12 4l4.5 4.5"/><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/>'),
+  sync: svg('<path d="M3 12a9 9 0 0115.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 01-15.5 6.2L3 16M3 21v-5h5"/>'),
+};
+
+/* ═════════════════════════════════════════════════════════════════════════
+   DOMAIN
+   Clock → Storage seam → Access → Availability → History → Termine / Org → Places → Present.
+   Views never write data; they read through these modules and call commands.
+   ═════════════════════════════════════════════════════════════════════════ */
+
+/* ───────── Clock seam ─────────
+   Two adapters: fixedClock (demo data + tests) and realClock (the real app). */
+const fixedClock = (iso, start = `${iso}T09:12:00Z`) => { let t = Date.parse(start); return { today: () => iso, now: () => { t += 4 * 60000; return new Date(t).toISOString(); } }; };
+const realClock = () => ({ today: () => new Date().toLocaleDateString('sv-SE'), now: () => new Date().toISOString() });
+
+/* Deep copy of plain data (all store data is JSON-shaped). */
+const clone = x => globalThis.structuredClone ? globalThis.structuredClone(x) : JSON.parse(JSON.stringify(x));
+/* Pure rules on a Termin. "today" is always passed in. */
+const liveDates = e => e.status === 'confirmed' ? e.dates.filter(d => d.id === e.confirmedDateId) : e.dates;
+const sortDate = e => liveDates(e).map(d => d.date).sort()[0] || '9999-12-31';
+const isPastOn = (e, today) => liveDates(e).every(d => d.date < today);
+const isLateOn = (e, today) => !!e.deadline && today > e.deadline;
+const isEmail = s => /^\S+@\S+\.\S+$/.test((s || '').trim());
+const LBL = { yes: 'Ja', no: 'Nein', pending: 'Offen', blocked: 'Blockiert' };
+
+/* ───────── Storage seam ─────────
+   Reads return copies; every write is a named change. Two adapters:
+   - createMemoryStore: mockup + tests
+   - Supabase later: each change maps to one row write (events, options, event_guests, answers,
+     history, blockers, members, groups, group_members, group_admins, group_guests, venues, venue_groups, unread).
+   Answers hold only explicit choices ('yes' | 'no'). Verlauf and Gäste are their own records. */
+function createMemoryStore(seed) {
+  const s = clone(seed);
+  const copy = x => x == null ? x : clone(x);
+  const ak = (e, d, m) => `${e}:${d}:${m}`;
+  const withGuests = e => ({ ...copy(e), guests: s.eventGuests.filter(g => g.eventId === e.id).map(g => g.memberId) });
+  const byId = list => id => copy(s[list].find(x => x.id === id)) || null;
+  const patch = (list, id, p) => Object.assign(s[list].find(x => x.id === id), copy(p));
+  let seq = 100;
+  const api = {
+    nextId: prefix => prefix + (seq++),
+    // reads
+    members: () => copy(s.members), groups: () => copy(s.groups), venues: () => copy(s.venues), blockers: () => copy(s.blockers),
+    events: () => s.events.map(withGuests),
+    history: eid => copy(s.history.filter(h => h.eventId === eid)),
+    answer: (e, d, m) => s.answers[ak(e, d, m)] || null,
+    unread: (eid, mid) => copy(s.unread[`${eid}:${mid}`]) || null,
+    // writes: Termine
+    createEvent: e => { s.events.push(copy(e)); },
+    updateEvent: (id, p) => { patch('events', id, p); },
+    addGuest: (eid, mid) => { if (!s.eventGuests.some(g => g.eventId === eid && g.memberId === mid)) s.eventGuests.push({ eventId: eid, memberId: mid }); },
+    removeGuest: (eid, mid) => { s.eventGuests = s.eventGuests.filter(g => !(g.eventId === eid && g.memberId === mid)); },
+    addFile: (eid, f) => { s.events.find(x => x.id === eid).files.push(copy(f)); },
+    addHistory: (eid, entry) => { s.history.push({ eventId: eid, ...copy(entry) }); },
+    setAnswer: (e, d, m, v) => { if (v) s.answers[ak(e, d, m)] = v; else delete s.answers[ak(e, d, m)]; },
+    clearAnswers: (e, d) => Object.keys(s.answers).filter(k => k.startsWith(`${e}:${d}:`)).forEach(k => delete s.answers[k]),
+    markUnread: (eid, mid, entries) => { const k = `${eid}:${mid}`; s.unread[k] = [...(s.unread[k] || []), ...copy(entries)]; },
+    clearUnread: (eid, mid) => { delete s.unread[`${eid}:${mid}`]; },
+    // writes: Blocker
+    addBlocker: b => { s.blockers.push(copy(b)); },
+    removeBlocker: id => { s.blockers = s.blockers.filter(b => b.id !== id); },
+    // writes: people, groups, venues
+    createMember: m => { s.members.push(copy(m)); },
+    updateMember: (id, p) => { patch('members', id, p); },
+    createGroup: g => { s.groups.push(copy(g)); },
+    setGroupList: (gid, list, mid, on) => { const g = s.groups.find(x => x.id === gid); g[list] = on ? [...new Set([...g[list], mid])] : g[list].filter(x => x !== mid); },
+    createVenue: v => { s.venues.push(copy(v)); },
+    updateVenue: (id, p) => { patch('venues', id, p); },
+    shareVenue: (vid, gid) => { const v = s.venues.find(x => x.id === vid); if (!v.groupIds.includes(gid)) v.groupIds.push(gid); },
+  };
+  api.member = byId('members'); api.group = byId('groups'); api.venue = byId('venues');
+  api.event = id => { const e = s.events.find(x => x.id === id); return e ? withGuests(e) : null; };
+  return api;
+}
+
+/* ───────── Access ─────────
+   Who may see and do what. Mirrors the future row-level-security policies. */
+function createAccess(store) {
+  const M = id => store.member(id);
+  const isGuest = mid => !!M(mid)?.guest;
+  const isSuper = mid => !!M(mid)?.superAdmin;
+  const groupsOf = mid => isGuest(mid) ? [] : store.groups().filter(g => g.members.includes(mid));
+  const adminGroups = mid => isSuper(mid) ? store.groups() : store.groups().filter(g => g.admins.includes(mid));
+  const participants = e => [...new Set([...(store.group(e.groupId)?.members || []), ...e.guests])].map(M).filter(m => m && !m.removed);
+  const isParticipant = (e, mid) => participants(e).some(m => m.id === mid);
+  const canSeeEvent = (mid, e) => isGuest(mid) ? e.guests.includes(mid) : groupsOf(mid).some(g => g.id === e.groupId);
+  const canSeeVenue = (mid, v) => isGuest(mid) ? store.events().some(e => e.venueId === v.id && canSeeEvent(mid, e)) : (v.groupIds || []).some(gid => groupsOf(mid).some(g => g.id === gid));
+  const sharesGroup = (a, b) => groupsOf(a).some(g => g.members.includes(b));
+  const member = mid => !isGuest(mid) && !!M(mid) && !M(mid).removed;
+  const RULES = {
+    'event.see': (mid, e) => canSeeEvent(mid, e),
+    'event.create': (mid, groupId) => member(mid) && (groupId ? groupsOf(mid).some(g => g.id === groupId) : groupsOf(mid).length > 0),
+    'event.edit': (mid, e) => member(mid) && canSeeEvent(mid, e),
+    'event.answer': (mid, e) => canSeeEvent(mid, e) && isParticipant(e, mid),
+    'event.files': (mid, e) => member(mid) && canSeeEvent(mid, e),
+    'event.history': (mid, e) => member(mid) && canSeeEvent(mid, e),
+    'event.guests': (mid, e) => member(mid) && canSeeEvent(mid, e),
+    'event.share': (mid, e) => member(mid) && canSeeEvent(mid, e),
+    'venue.see': (mid, v) => canSeeVenue(mid, v),
+    'venue.create': (mid, groupId) => member(mid) && (groupId ? groupsOf(mid).some(g => g.id === groupId) : groupsOf(mid).length > 0),
+    'venue.edit': (mid, v) => member(mid) && canSeeVenue(mid, v),
+    'venue.share': (mid, { venue, group }) => member(mid) && canSeeVenue(mid, venue) && group.members.includes(mid),
+    'calendar.view': mid => member(mid),
+    'blockers.see': (mid, person) => member(mid) && (mid === person || sharesGroup(mid, person)),
+    'blockers.edit': (mid, blocker) => blocker.memberId === mid,
+    'admin.view': mid => adminGroups(mid).length > 0,
+    'group.manage': (mid, g) => isSuper(mid) || g.admins.includes(mid),
+    'group.roles': mid => isSuper(mid),
+    'group.create': mid => isSuper(mid),
+    'people.manage': mid => isSuper(mid),
+  };
+  return {
+    can: (mid, action, thing) => !!RULES[action]?.(mid, thing),
+    /* What a person sees. Every list in the UI comes from here. */
+    groupsOf, adminGroups, participants, isParticipant,
+    role: mid => M(mid)?.superAdmin ? 'super' : M(mid)?.guest ? 'guest' : 'member',
+    visibleEvents: mid => store.events().filter(e => canSeeEvent(mid, e)),
+    visibleVenues: mid => store.venues().filter(v => canSeeVenue(mid, v)),
+    venuesFor: groupId => store.venues().filter(v => v.groupIds.includes(groupId)),
+    calendarPeople: mid => [mid, ...store.members().filter(m => !m.removed && !m.guest && m.id !== mid && sharesGroup(mid, m.id)).map(m => m.id)],
+  };
+}
+
+/* ───────── Availability ─────────
+   One question answered in one place: what is this person committed to on this day?
+   Everything else (blocked state, Clash, same-day flags, the Blocker preview) asks the day ledger. */
+function createAvailability(store, access, clock) {
+  /* The day ledger for one person and day:
+     blocker: their Blocker covering the day (or null)
+     yes:     Options that day they said "Ja" to ({ e, d, confirmed })
+     open:    Options that day they still have to answer (future days only) */
+  function day(mid, iso, events = store.events()) {
+    const blocker = store.blockers().find(b => b.memberId === mid && b.from <= iso && iso <= b.to) || null;
+    const yes = [], open = [];
+    events.forEach(e => {
+      if (e.status === 'cancelled' || !access.isParticipant(e, mid)) return;
+      liveDates(e).forEach(d => {
+        if (d.date !== iso) return;
+        const a = store.answer(e.id, d.id, mid);
+        if (a === 'yes') yes.push({ e, d, confirmed: e.status === 'confirmed' });
+        else if (!a && iso >= clock.today()) open.push({ e, d });
+      });
+    });
+    return { blocker, yes, open };
+  }
+  /* Why a person can't play an Option without having answered: own Blocker, or "Ja" to another confirmed Auftritt. */
+  const conflict = (e, d, mid) => {
+    const m = store.member(mid); if (!m || m.removed) return null;
+    const L = day(mid, d.date);
+    if (L.blocker) return { kind: 'blocker', reason: L.blocker.reason };
+    const show = L.yes.find(x => x.confirmed && x.e.id !== e.id);
+    return show ? { kind: 'show', show: show.e, reason: show.e.title } : null;
+  };
+  const state = (e, d, mid) => store.answer(e.id, d.id, mid) || (conflict(e, d, mid) ? 'blocked' : 'pending');
+  return {
+    day, conflict, state,
+    blockerOf: (mid, iso) => day(mid, iso, []).blocker,
+    /* A person's upcoming Blocker (callers check Access 'blockers.see' first). */
+    blockersOf: mid => store.blockers().filter(b => b.memberId === mid && b.to >= clock.today()).sort((a, b) => a.from.localeCompare(b.from)),
+    counts(e, d) {
+      const c = { yes: 0, no: 0, pending: 0, blocked: 0, by: { yes: [], no: [], pending: [], blocked: [] } };
+      const ps = access.participants(e);
+      ps.forEach(m => { const s = state(e, d, m.id); c[s]++; c.by[s].push(m.id); });
+      c.total = ps.length || 1; return c;
+    },
+    needsAnswer: (e, mid) => e.status !== 'cancelled' && !isPastOn(e, clock.today()) && access.can(mid, 'event.see', e) && access.isParticipant(e, mid)
+      && liveDates(e).some(d => d.date >= clock.today() && !store.answer(e.id, d.id, mid) && !conflict(e, d, mid)),
+    /* What saying "Ja" collides with: own Blocker, or a "Ja" to another Termin that day (confirmed or draft). */
+    clashes(e, d, mid) {
+      const L = day(mid, d.date);
+      return [...(L.blocker ? [{ kind: 'blocker', reason: L.blocker.reason }] : []),
+        ...L.yes.filter(x => x.e.id !== e.id).map(x => ({ kind: 'show', show: x.e, confirmed: x.confirmed }))];
+    },
+    /* Days from..to (future only), as ledgers: what a new Blocker would touch. */
+    range(mid, from, to) {
+      const out = [], events = store.events();
+      for (let iso = from < clock.today() ? clock.today() : from; iso <= to; iso = addDays(iso, 1)) out.push({ iso, ...day(mid, iso, events) });
+      return out;
+    },
+  };
+}
+
+/* ───────── History ─────────
+   Typed entries ({ at, by, kind, …data }); the only place that turns them into German. */
+const History = {
+  describe(h) {
+    const fd = iso => iso ? shortDate(iso) : '–';
+    const parts = p => p.map(x => x.field === 'date' ? `Datum ${fd(x.from)} → ${fd(x.to)}` : `${x.field === 'start' ? 'Beginn' : 'Ende'} ${x.from || '–'} → ${x.to || '–'}`).join(', ');
+    switch (h.kind) {
+      case 'created': return 'hat den Termin als Entwurf angelegt';
+      case 'answered': return `hat für ${medDate(h.date)} mit „${LBL[h.value]}“ geantwortet`;
+      case 'confirmed': return `hat ${medDate(h.date)} bestätigt`;
+      case 'moved': return `hat den bestätigten Termin von ${medDate(h.from)} auf ${medDate(h.to)} verschoben`;
+      case 'toDraft': return h.newOption ? 'hat den Termin wegen neuer Option zurück auf Entwurf gesetzt' : 'hat den Termin zurück auf Entwurf gesetzt';
+      case 'cancelled': return 'hat den Termin abgesagt';
+      case 'restored': return 'hat den Termin wiederhergestellt';
+      case 'optionAdded': return `hat die Option ${medDate(h.date)} hinzugefügt`;
+      case 'optionRemoved': return `hat die Option ${medDate(h.date)} entfernt`;
+      case 'optionChanged': return `hat ${medDate(h.date)} geändert: ${parts(h.parts)}`;
+      case 'fileAdded': return `hat „${h.name}“ hochgeladen`;
+      case 'guestInvited': return `hat ${h.name} als Gast eingeladen`;
+      case 'guestRemoved': return `hat ${h.name} ausgeladen`;
+      case 'blockerDecision': return h.keep ? `bleibt trotz Blocker für ${medDate(h.date)} dabei` : `hat für ${medDate(h.date)} wegen eines Blockers abgesagt`;
+      case 'changed': switch (h.field) {
+        case 'title': return `hat Titel geändert: „${h.from || '–'}“ → „${h.to || '–'}“`;
+        case 'deadline': return `hat die Antwortfrist geändert: ${fd(h.from)} → ${fd(h.to)}`;
+        case 'confirmBy': return `hat die Venue-Zusage-Frist geändert: ${fd(h.from)} → ${fd(h.to)}`;
+        case 'notes': return 'hat die Notizen bearbeitet';
+        case 'pointPerson': return `hat die Ansprechperson von ${h.from} zu ${h.to} geändert`;
+        case 'group': return `hat die Gruppe zu ${h.to} geändert`;
+        case 'venue': return `hat die Venue geändert: „${h.from || '–'}“ → „${h.to || '–'}“`;
+      }
+    }
+    return '';
+  },
+  reason(h) {
+    switch (h.kind) {
+      case 'confirmed': return `Bestätigt: ${medDate(h.date)}`;
+      case 'moved': return `Verschoben: ${shortDate(h.from)} → ${shortDate(h.to)}`;
+      case 'cancelled': return 'Termin abgesagt';
+      case 'restored': return 'Termin wiederhergestellt';
+      case 'optionAdded': return `Neue Option: ${shortDate(h.date)}`;
+      case 'optionRemoved': return 'Option entfernt';
+      case 'optionChanged': { const p = h.parts.find(x => x.field === 'date'); return p ? `Datum geändert: ${shortDate(p.from)} → ${shortDate(p.to)}` : `Zeiten am ${shortDate(h.date)} geändert`; }
+      case 'changed': return h.field === 'venue' ? `Venue geändert: ${h.to || 'offen'}` : '';
+      case 'guestInvited': return 'Einladung';
+      case 'autoBlocked': return h.cause === 'show' ? 'Abgesagt wegen anderem Auftritt' : 'Wegen Blocker abgesagt';
+      default: return ''; // 'created': the Entwurf label already says it
+    }
+  },
+  reasons: entries => [...new Set((entries || []).map(History.reason).filter(Boolean))].join(', '),
+};
+
+/* ───────── Termine ─────────
+   Every change to a Termin. Commands validate their input and return { errors } for bad input,
+   throw only when Access says no, check Access, record History and mark unread for those concerned.
+
+   TerminDraft (what save() takes, independent of any form):
+   { id?, groupId, title, pointPerson, options: [{ id?, date, start, end }], deadline, confirmBy, notes,
+     venue: { id } | { new: { name, address, contacts } } | null } */
+function createTermine({ store, access, availability, org, actor, clock }) {
+  const guard = ok => { if (!ok) throw new Error('Keine Berechtigung'); };
+  const record = (eid, kind, data = {}) => { const entry = { at: clock.now(), by: actor(), kind, ...data }; store.addHistory(eid, entry); return entry; };
+  const notify = (e, entries, except = actor()) => access.participants(e).forEach(m => { if (m.id !== except) store.markUnread(e.id, m.id, entries); });
+  const optionOf = (e, did) => e.dates.find(d => d.id === did);
+  const get = eid => { const e = store.event(eid); if (!e) throw new Error('Termin nicht gefunden'); return e; };
+  /* Players of a confirmed Auftritt see their other open Options that day flagged (nothing is stored as "Nein"). */
+  const flagSameDay = eid => {
+    const e = store.event(eid), d = liveDates(e)[0]; if (!d || e.status !== 'confirmed') return;
+    access.participants(e).filter(m => store.answer(e.id, d.id, m.id) === 'yes').forEach(m =>
+      availability.day(m.id, d.date).open.forEach(({ e: o }) => { if (o.id !== e.id) store.markUnread(o.id, m.id, [{ kind: 'autoBlocked', cause: 'show' }]); }));
+  };
+  const validate = (f, existing) => {
+    const errors = {};
+    if (!f.title || !f.title.trim()) errors.title = 'Titel fehlt.';
+    if (!(f.options || []).some(o => o.date)) errors.dates = 'Datum fehlt.';
+    if (!f.groupId || !store.group(f.groupId)) errors.group = 'Gruppe fehlt.';
+    if (f.venue && f.venue.new && !(f.venue.new.name || '').trim()) errors.venue = 'Name der Venue fehlt.';
+    if (f.pointPerson && !store.group(f.groupId)?.members.includes(f.pointPerson)) errors.pointPerson = 'Ansprechperson gehört nicht zur Gruppe.';
+    if (existing && existing.status === 'confirmed' && !f.options.some(o => o.id === existing.confirmedDateId && o.date)) errors.dates = 'Der bestätigte Termin braucht ein Datum.';
+    return Object.keys(errors).length ? errors : null;
+  };
+
+  const api = {
+    /* Returns { clashes } instead of saving when "Ja" collides with a Blocker or another "Ja" that day; call again with { force: true }. */
+    answer(eid, did, value, { force = false } = {}) {
+      const e = get(eid), d = optionOf(e, did), who = actor();
+      guard(access.can(who, 'event.answer', e) && d && d.date >= clock.today() && e.status !== 'cancelled');
+      if (value !== 'yes' && value !== 'no') return { errors: { value: 'Ungültige Antwort.' } };
+      if (store.answer(eid, did, who) === value) return { ok: true };
+      if (value === 'yes' && !force) { const clashes = availability.clashes(e, d, who); if (clashes.length) return { clashes }; }
+      store.setAnswer(eid, did, who, value);
+      record(eid, 'answered', { date: d.date, value, late: isLateOn(e, clock.today()) });
+      if (e.status === 'confirmed' && value === 'yes') flagSameDay(eid);
+      return { ok: true };
+    },
+    confirm(eid, did) {
+      const e = get(eid); guard(access.can(actor(), 'event.edit', e) && optionOf(e, did));
+      store.updateEvent(eid, { status: 'confirmed', confirmedDateId: did });
+      notify(e, [record(eid, 'confirmed', { date: optionOf(e, did).date })]); flagSameDay(eid);
+    },
+    move(eid, did) {
+      const e = get(eid); guard(access.can(actor(), 'event.edit', e) && e.status === 'confirmed' && optionOf(e, did));
+      store.updateEvent(eid, { confirmedDateId: did });
+      notify(e, [record(eid, 'moved', { from: optionOf(e, e.confirmedDateId).date, to: optionOf(e, did).date })]); flagSameDay(eid);
+    },
+    toDraft(eid) {
+      const e = get(eid); guard(access.can(actor(), 'event.edit', e));
+      store.updateEvent(eid, { status: 'draft', confirmedDateId: null }); record(eid, 'toDraft');
+    },
+    cancel(eid) {
+      const e = get(eid); guard(access.can(actor(), 'event.edit', e) && e.status !== 'cancelled');
+      store.updateEvent(eid, { prevStatus: e.status, status: 'cancelled' }); notify(e, [record(eid, 'cancelled')]);
+    },
+    restore(eid) {
+      const e = get(eid); guard(access.can(actor(), 'event.edit', e) && e.status === 'cancelled');
+      store.updateEvent(eid, { status: e.prevStatus || 'draft' }); notify(e, [record(eid, 'restored')]); flagSameDay(eid);
+    },
+    /* Create or update from a TerminDraft. Returns { errors } or { id, created, changes }. Nothing is written when invalid. */
+    save(f) {
+      const who = actor(), existing = f.id ? get(f.id) : null;
+      guard(existing ? access.can(who, 'event.edit', existing) : access.can(who, 'event.create', f.groupId));
+      const errors = validate(f, existing); if (errors) return { errors };
+      let venueId = f.venue?.id || '';
+      if (f.venue?.new) { const r = org.saveVenue({ ...f.venue.new, notes: '', groupId: f.groupId }); if (r.errors) return { errors: { venue: r.errors.name } }; venueId = r.venue.id; }
+      const options = f.options.filter(o => o.date).map(o => ({ id: o.id || store.nextId('o'), date: o.date, start: o.start || '', end: o.end || '' }));
+      const fields = { groupId: f.groupId, title: f.title.trim(), pointPerson: f.pointPerson || who, deadline: f.deadline || '', confirmBy: f.confirmBy || '', venueId, notes: f.notes || '' };
+      if (!existing) {
+        const id = store.nextId('e');
+        store.createEvent({ id, ...fields, dates: options, status: 'draft', createdBy: who, confirmedDateId: null, files: [] });
+        notify(store.event(id), [record(id, 'created')]);
+        return { id, created: true, changes: 1 };
+      }
+      const e = existing, eid = e.id, name = id => store.member(id)?.name, entries = [], loud = [];
+      const ch = (field, from, to, isLoud) => { const en = record(eid, 'changed', { field, from, to }); entries.push(en); if (isLoud) loud.push(en); };
+      if (e.title !== fields.title) ch('title', e.title, fields.title);
+      if ((e.deadline || '') !== fields.deadline) ch('deadline', e.deadline, fields.deadline);
+      if ((e.confirmBy || '') !== fields.confirmBy) ch('confirmBy', e.confirmBy, fields.confirmBy);
+      if ((e.notes || '') !== fields.notes) ch('notes');
+      if (e.pointPerson !== fields.pointPerson) ch('pointPerson', name(e.pointPerson), name(fields.pointPerson));
+      if (e.groupId !== fields.groupId) ch('group', store.group(e.groupId)?.name, store.group(fields.groupId)?.name);
+      if (e.venueId !== fields.venueId) ch('venue', store.venue(e.venueId)?.name, store.venue(fields.venueId)?.name, true);
+      const opt = (kind, data) => { const en = record(eid, kind, data); entries.push(en); loud.push(en); };
+      e.dates.filter(o => !options.some(d => d.id === o.id)).forEach(o => { opt('optionRemoved', { date: o.date }); store.clearAnswers(eid, o.id); });
+      options.forEach(d => {
+        const o = e.dates.find(x => x.id === d.id); if (!o) return;
+        const parts = ['date', 'start', 'end'].filter(k => (o[k] || '') !== (d[k] || '')).map(k => ({ field: k, from: o[k], to: d[k] }));
+        if (!parts.length) return;
+        if (o.date !== d.date) store.clearAnswers(eid, d.id); // answers were for the old day
+        opt('optionChanged', { date: o.date, parts });
+      });
+      const added = options.filter(d => !e.dates.some(o => o.id === d.id));
+      added.forEach(d => opt('optionAdded', { date: d.date }));
+      const statusPatch = e.status === 'confirmed' && added.length ? { status: 'draft', confirmedDateId: null } : {};
+      if (statusPatch.status) entries.push(record(eid, 'toDraft', { newOption: true }));
+      store.updateEvent(eid, { ...fields, dates: options, ...statusPatch });
+      if (loud.length) notify(store.event(eid), loud);
+      return { id: eid, created: false, changes: entries.length };
+    },
+    /* person: a member id, or { name, email } for someone new (becomes a guest). Returns { errors } or { member }. */
+    invite(eid, person) {
+      const e = get(eid); guard(access.can(actor(), 'event.guests', e));
+      let m = typeof person === 'string' ? store.member(person) : null;
+      if (!m) {
+        const errors = {};
+        if (!(person.name || '').trim()) errors.name = 'Name fehlt.';
+        if (!isEmail(person.email)) errors.email = 'E-Mail fehlt.';
+        if (Object.keys(errors).length) return { errors };
+        const email = person.email.trim().toLowerCase();
+        m = store.members().find(x => x.email === email);
+        if (!m) { m = { id: store.nextId('m'), name: person.name.trim(), email, guest: true, hue: Math.floor(Math.random() * 360) }; store.createMember(m); }
+      }
+      store.addGuest(eid, m.id); store.setGroupList(e.groupId, 'guests', m.id, true);
+      store.markUnread(eid, m.id, [record(eid, 'guestInvited', { name: m.name })]);
+      return { member: m };
+    },
+    uninvite(eid, mid) {
+      const e = get(eid); guard(access.can(actor(), 'event.guests', e));
+      store.removeGuest(eid, mid); record(eid, 'guestRemoved', { name: store.member(mid).name });
+    },
+    addFiles(eid, files) {
+      const e = get(eid); guard(access.can(actor(), 'event.files', e));
+      files.forEach(f => { store.addFile(eid, { name: f.name, size: f.size }); record(eid, 'fileAdded', { name: f.name }); });
+    },
+    history: eid => { const e = get(eid); guard(access.can(actor(), 'event.history', e)); return store.history(eid); },
+    /* What a new Blocker would touch: Options already answered "Ja" (needs a decision) and open ones (become blocked). */
+    previewBlocker(from, to) {
+      if (!from) return { errors: { from: 'Startdatum fehlt.' } };
+      to = to || from;
+      if (to < from) return { errors: { to: '„Bis“ liegt vor „Von“.' } };
+      const days = availability.range(actor(), from, to);
+      return { from, to, conflicts: days.flatMap(x => x.yes.map(({ e, d }) => ({ e, d }))), autos: days.flatMap(x => x.open) };
+    },
+    /* decisions: { 'eventId:optionId': 'no' | 'keep' } for every conflict from previewBlocker. Returns { errors } or { declined }. */
+    addBlocker({ from, to, reason }, decisions = {}) {
+      const p = api.previewBlocker(from, to); if (p.errors) return p;
+      const who = actor(), { conflicts, autos } = p; ({ from, to } = p);
+      if (conflicts.some(({ e, d }) => !decisions[`${e.id}:${d.id}`])) return { errors: { decisions: 'Entscheide jeden Konflikt.' } };
+      store.addBlocker({ id: store.nextId('b'), memberId: who, from, to, reason: (reason || '').trim() || 'Nicht verfügbar' });
+      conflicts.forEach(({ e, d }) => {
+        const keep = decisions[`${e.id}:${d.id}`] === 'keep';
+        if (!keep) store.setAnswer(e.id, d.id, who, 'no');
+        record(e.id, 'blockerDecision', { date: d.date, keep });
+      });
+      autos.forEach(({ e }) => store.markUnread(e.id, who, [{ kind: 'autoBlocked', cause: 'blocker' }]));
+      return { declined: conflicts.filter(({ e, d }) => decisions[`${e.id}:${d.id}`] !== 'keep').length + autos.length };
+    },
+    removeBlocker(id) {
+      const b = store.blockers().find(x => x.id === id); guard(b && access.can(actor(), 'blockers.edit', b));
+      store.removeBlocker(id); // nothing to undo: availability is worked out on read
+    },
+    markRead: eid => store.clearUnread(eid, actor()),
+  };
+  return api;
+}
+
+/* ───────── Org ─────────
+   Venues, groups and people. Same contract as Termine: { errors } for bad input, throw on no access. */
+function createOrg({ store, access, actor }) {
+  const guard = ok => { if (!ok) throw new Error('Keine Berechtigung'); };
+  return {
+    /* f: { id?, name, address, contacts, notes, groupId (new only) }. Returns { errors } or { venue }. */
+    saveVenue(f) {
+      if (!(f.name || '').trim()) return { errors: { name: 'Name fehlt.' } };
+      const contacts = (f.contacts || []).filter(c => c.name || c.phone).map(c => ({ name: c.name || '', role: c.role || '', phone: c.phone || '' }));
+      const fields = { name: f.name.trim(), address: (f.address || '').trim(), contacts, notes: f.notes || '' };
+      if (!f.id) {
+        guard(access.can(actor(), 'venue.create', f.groupId));
+        const v = { id: store.nextId('v'), ...fields, groupIds: [f.groupId] }; store.createVenue(v); return { venue: store.venue(v.id) };
+      }
+      guard(access.can(actor(), 'venue.edit', store.venue(f.id)));
+      store.updateVenue(f.id, fields); return { venue: store.venue(f.id) };
+    },
+    shareVenue(vid, gid) { guard(access.can(actor(), 'venue.share', { venue: store.venue(vid), group: store.group(gid) })); store.shareVenue(vid, gid); },
+    createGroup(name) {
+      guard(access.can(actor(), 'group.create'));
+      if (!(name || '').trim()) return { errors: { name: 'Name fehlt.' } };
+      const g = { id: store.nextId('g'), name: name.trim(), members: [], admins: [], guests: [] }; store.createGroup(g); return { group: g };
+    },
+    /* Adds an existing person (by email) or a new one. Returns { errors } or { member }. */
+    addToGroup(gid, { name, email }) {
+      const g = store.group(gid); guard(access.can(actor(), 'group.manage', g));
+      if (!isEmail(email)) return { errors: { email: 'E-Mail fehlt.' } };
+      email = email.trim().toLowerCase();
+      let m = store.members().find(x => x.email === email);
+      if (!m) { if (!(name || '').trim()) return { errors: { name: 'Name fehlt.' } }; m = { id: store.nextId('m'), name: name.trim(), email, invited: true, hue: Math.floor(Math.random() * 360) }; store.createMember(m); }
+      if (g.members.includes(m.id)) return { errors: { email: `${m.name.split(' ')[0]} ist schon in ${g.name}.` } };
+      store.updateMember(m.id, { guest: false, removed: false });
+      store.setGroupList(gid, 'members', m.id, true); return { member: store.member(m.id) };
+    },
+    removeFromGroup(gid, mid) {
+      guard(access.can(actor(), 'group.manage', store.group(gid)));
+      store.setGroupList(gid, 'members', mid, false); store.setGroupList(gid, 'admins', mid, false);
+    },
+    toggleAdmin(gid, mid) {
+      guard(access.can(actor(), 'group.roles'));
+      const on = !store.group(gid).admins.includes(mid); store.setGroupList(gid, 'admins', mid, on); return on;
+    },
+    forgetGuest(gid, mid) { guard(access.can(actor(), 'group.manage', store.group(gid))); store.setGroupList(gid, 'guests', mid, false); },
+    setRemoved(mid, removed) { guard(access.can(actor(), 'people.manage')); store.updateMember(mid, { removed }); },
+  };
+}
+
+/* ───────── Session ─────────
+   Login is a command too (the UI no longer edits people). Real app: Supabase Auth email OTP. */
+function createSession({ store }) {
+  return {
+    requestCode(email) {
+      email = (email || '').trim().toLowerCase();
+      if (!isEmail(email)) return { errors: { email: 'Gib eine gültige E-Mail-Adresse ein.' } };
+      if (!store.members().some(m => m.email === email && !m.removed)) return { errors: { email: 'Diese E-Mail ist nicht freigeschaltet.' } };
+      return { email };
+    },
+    verify(email, code) {
+      if (!/^\d{6}$/.test((code || '').trim())) return { errors: { code: 'Der Code hat 6 Ziffern.' } };
+      const m = store.members().find(x => x.email === email);
+      if (m.invited) store.updateMember(m.id, { invited: false });
+      return { memberId: m.id };
+    },
+  };
+}
+
+/* ───────── Places ─────────
+   Address suggestions and weather behind one network seam. Adapters: livePlaces (Photon + Open-Meteo,
+   free, no key) and fakePlaces (offline tests: window.SHOWTIME_PLACES = 'fake').
+   Views only read cached forecasts; prefetch() runs after a render, never inside it. */
+const WMO = c => c === 0 ? ['☀️', 'Klar'] : c <= 2 ? ['🌤️', 'Heiter'] : c === 3 ? ['☁️', 'Bewölkt'] : c <= 48 ? ['🌫️', 'Nebel'] : c <= 57 ? ['🌦️', 'Niesel'] : c <= 67 ? ['🌧️', 'Regen'] : c <= 77 ? ['🌨️', 'Schnee'] : c <= 82 ? ['🌦️', 'Schauer'] : c <= 86 ? ['🌨️', 'Schneeschauer'] : ['⛈️', 'Gewitter'];
+const livePlaces = {
+  async search(text, signal) {
+    const fmt = p => [[p.street, p.housenumber].filter(Boolean).join(' '), [p.postcode, p.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(text)}&lang=de&limit=6&lat=51.1&lon=10.4`, { signal });
+    return (await res.json()).features.map(f => ({ name: f.properties.name || '', address: fmt(f.properties) }));
+  },
+  async geocode(address) {
+    const f = (await (await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(address)}&limit=1&lang=de`)).json()).features[0];
+    return f ? { lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] } : null;
+  },
+  async hour({ lat, lon }, date, hour) {
+    const h = (await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,precipitation_probability,weather_code&timezone=Europe%2FBerlin&start_date=${date}&end_date=${date}`)).json()).hourly;
+    const i = h ? h.time.indexOf(`${date}T${hour}:00`) : -1;
+    return i < 0 ? null : { code: h.weather_code[i], temp: h.temperature_2m[i], rain: h.precipitation_probability[i] ?? 0 };
+  },
+};
+const fakePlaces = {
+  search: async text => [{ name: text, address: 'Teststraße 1, 50667 Köln' }],
+  geocode: async () => ({ lat: 50.94, lon: 6.96 }),
+  hour: async () => ({ code: 3, temp: 5, rain: 20 }),
+};
+function createPlaces(adapter, onChange) {
+  const coords = {}, forecasts = {}, inFlight = new Set();
+  const key = (v, d) => `${v.id}|${d.date}|${d.start}`;
+  return {
+    suggest: (text, signal) => adapter.search(text, signal).then(list => {
+      const seen = new Set();
+      return list.filter(x => x.address && !seen.has(x.name + x.address) && seen.add(x.name + x.address)).slice(0, 5);
+    }),
+    forecast: (v, d) => forecasts[key(v, d)] || null,
+    async prefetch(slots) {
+      let changed = false;
+      await Promise.all(slots.map(async ([v, d]) => {
+        const k = key(v, d); if (k in forecasts || inFlight.has(k)) return;
+        inFlight.add(k);
+        try {
+          coords[v.id] ||= await adapter.geocode(v.address);
+          const raw = coords[v.id] && await adapter.hour(coords[v.id], d.date, d.start.slice(0, 2));
+          forecasts[k] = raw ? (() => { const [icon, text] = WMO(raw.code); return { icon, text, temp: Math.round(raw.temp), rain: raw.rain }; })() : null;
+          changed ||= !!forecasts[k];
+        } catch { forecasts[k] = null; } finally { inFlight.delete(k); }
+      }));
+      if (changed) onChange();
+    },
+  };
+}
+
+/* ───────── Present ─────────
+   Everything a screen shows about a Termin for a viewer: phase, label, urgency, notes, summaries,
+   forecast eligibility. Views only lay this out. German text lives here and in History. */
+function createPresent({ store, availability, clock }) {
+  const today = () => clock.today();
+  const isPast = e => isPastOn(e, today());
+  const phase = e => e.status === 'cancelled' ? 'cancelled' : isPast(e) ? 'past' : e.status === 'draft' ? 'draft' : 'confirmed';
+  return {
+    isPast, phase,
+    isUpcoming: e => e.status !== 'cancelled' && !isPast(e),
+    isLate: e => isLateOn(e, today()),
+    label: e => ({ cancelled: ['cancelled', 'Abgesagt'], past: ['past', 'Vergangen'], draft: ['draft', 'Entwurf'], confirmed: ['conf', 'Bestätigt'] })[phase(e)],
+    ticketClass: e => ({ cancelled: 'cancelled', past: 'past', draft: 'draft', confirmed: 'conf' })[phase(e)],
+    /* Deadline box on the Termin page: lines + whether it needs attention. */
+    deadlines(e, viewer) {
+      if (isPast(e) || e.status === 'cancelled') return null;
+      const lines = []; let warn = false;
+      if (e.deadline && availability.needsAnswer(e, viewer)) { if (isLateOn(e, today())) { warn = true; lines.push(`Antwortfrist vorbei (${shortDate(e.deadline)})`); } else lines.push(`Antwort bis <b>${medDate(e.deadline)}</b>`); }
+      if (e.status === 'draft' && e.confirmBy) { if (e.confirmBy <= addDays(today(), 7)) warn = true; lines.push(`Venue-Zusage bis <b>${medDate(e.confirmBy)}</b>`); }
+      return lines.length ? { lines, warn } : null;
+    },
+    /* Note under an Option for the viewer: why it's blocked, or what a "Ja" collides with. */
+    optionNote(e, d, viewer) {
+      const r = store.answer(e.id, d.id, viewer), c = availability.conflict(e, d, viewer);
+      if (!r && c) return { warn: false, text: c.kind === 'show' ? `Automatisch abgesagt: du spielst „${c.show.title}“` : `Automatisch abgesagt: ${c.reason}` };
+      if (r === 'yes' && d.date >= today()) {
+        const cl = availability.clashes(e, d, viewer);
+        if (cl.length) return { warn: true, text: cl.map(x => x.kind === 'blocker' ? `Blocker: „${x.reason}“` : `Am selben Tag zugesagt: „${x.show.title}“`).join('\n') };
+      }
+      return null;
+    },
+    /* Short reason next to a blocked person (only shown to people who may see blockers). */
+    blockedReason: (e, d, person) => { const c = availability.conflict(e, d, person); return c ? (c.kind === 'show' ? 'anderer Auftritt' : c.reason) : ''; },
+    clashDialog: (d, clashes) => ({
+      title: `${medDate(d.date)}: trotzdem Ja?`,
+      msg: clashes.map(x => x.kind === 'blocker' ? `Du hast einen Blocker: „${x.reason}“.` : `Du hast schon bei „${x.show.title}“ zugesagt${x.confirmed ? ' (bestätigt)' : ''}.`).join(' '),
+    }),
+    summary: c => `${c.yes} Ja, ${c.no + c.blocked} Nein, ${c.pending} offen`,
+    /* Forecasts are shown for Options 0–7 days away with a venue address and a start time. */
+    forecastSlot(e, d) {
+      const v = store.venue(e.venueId); if (!v || !v.address || !d || !d.start || e.status === 'cancelled') return null;
+      const n = Math.round((D(d.date) - D(today())) / 864e5);
+      return n >= 0 && n <= 7 ? [v, d] : null;
+    },
+  };
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+   DEMO DATA (seeds the in-memory store)
+   ═════════════════════════════════════════════════════════════════════════ */
+function demoState() {
+  const H = (at, by, kind, data = {}) => ({ at, by, kind, ...data });
+  const contacts = {
+    g9: [ { name: 'Katrin Vogel', role: 'Booking', phone: '+49 221 5559 1201' }, { name: 'Ali Demir', role: 'Technik', phone: '+49 151 5550 4410' } ],
+    kk: [ { name: 'Gabriele Sommer', role: 'Veranstaltungsbüro', phone: '+49 221 5557 3380' } ],
+    rw: [ { name: 'Henrik Albers', role: 'Programm', phone: '+49 211 5554 0921' } ],
+    kb: [ { name: 'Nora Lindqvist', role: 'Booking', phone: '+49 40 5552 7718' }, { name: 'Bernd Ott', role: 'Technik', phone: '+49 160 5559 0042' } ],
+    gh: [ { name: 'Clara Berger', role: 'Braut', phone: '+49 172 5553 8811' } ],
+    sh: [ { name: 'Dr. Ute Krämer', role: 'Dramaturgie', phone: '+49 234 5553 3311' } ],
+    lh: [ { name: 'Petra Lang', role: 'Programm', phone: '+49 221 5551 2040' } ],
+  };
+  const venues = [
+    { id: 'v1', name: 'Gebäude 9', address: 'Deutz-Mülheimer Str. 127, 51063 Köln', contacts: contacts.g9, notes: 'Backline vom Haus (Drums + Bass-Amp). Laden über die Rampe hinten links.', groupIds: ['g1'] },
+    { id: 'v2', name: 'Kulturkirche Nippes', address: 'Siebachstr. 85, 50733 Köln', contacts: contacts.kk, notes: 'Parken im Hof, Einfahrt über die Siebachstraße. Kirche ist kalt – warme Kleidung für den Soundcheck.', groupIds: ['g1', 'g2'] },
+    { id: 'v3', name: 'Rheinwiesen, Bühne Süd', address: 'Rheinuferpromenade, 40213 Düsseldorf', contacts: contacts.rw, notes: '', groupIds: ['g1'] },
+    { id: 'v4', name: 'Kellerbühne', address: 'Lange Reihe 41, 20099 Hamburg', contacts: contacts.kb, notes: 'Enge Treppe zum Keller: Cases nur bis 60 cm Breite. Hotel Am Markt hat Bandrabatt.', groupIds: ['g1'] },
+    { id: 'v5', name: 'Gut Heimendahl', address: 'Heimendahler Weg 3, 47647 Kerken', contacts: contacts.gh, notes: '', groupIds: ['g1'] },
+    { id: 'v6', name: 'Nordlicht GmbH', address: 'Hafenstr. 2, 48153 Münster', contacts: [], notes: '', groupIds: ['g1'] },
+    { id: 'v7', name: 'Schauspielhaus, Kammerspiele', address: 'Königsallee 15, 44789 Bochum', contacts: contacts.sh, notes: '', groupIds: ['g1'] },
+    { id: 'v8', name: 'Literaturhaus', address: 'Großer Griechenmarkt 39, 50676 Köln', contacts: contacts.lh, notes: '', groupIds: ['g2'] },
+  ];
+  const ev = (id, groupId, venueId, title, status, pointPerson, dates, rest = {}) => ({
+    id, groupId, venueId, title, status, pointPerson, createdBy: pointPerson,
+    dates: dates.map(([did, date, start, end]) => ({ id: did, date, start, end })),
+    confirmedDateId: null, deadline: '', confirmBy: '', notes: '', files: [], guests: [], history: [], ...rest,
+  });
+  const events = [
+    ev('e1', 'g1', 'v1', 'Clubnacht im Gebäude 9', 'draft', 'm2', [['d11', '2026-12-12', '22:00', '23:30'], ['d12', '2026-12-13', '21:00', '22:30'], ['d13', '2026-12-19', '22:00', '23:30']],
+      { deadline: '2026-12-03', confirmBy: '2026-12-05', notes: 'Doppelkonzert mit Support-Act.\n60 Minuten Set, Backline vom Haus (Drums + Bass-Amp).\nGästeliste: 2 Plätze pro Person.',
+        history: [H('2026-11-21T18:02:00Z', 'm2', 'created')] }),
+    ev('e2', 'g1', 'v2', 'Weihnachtskonzert in der Kulturkirche', 'confirmed', 'm1', [['d21', '2026-12-20', '19:30', '21:30'], ['d22', '2026-12-22', '19:30', '21:30']],
+      { confirmedDateId: 'd21', deadline: '2026-11-10', notes: 'Akustisch, kein Schlagzeug. Kirche ist kalt – warme Kleidung für den Soundcheck.\nParken im Hof, Einfahrt über die Siebachstraße.',
+        files: [{ name: 'Vertrag_Kulturkirche_2026.pdf', size: 248000 }],
+        history: [H('2026-10-28T10:00:00Z', 'm1', 'created'), H('2026-11-12T16:40:00Z', 'm1', 'confirmed', { date: '2026-12-20' }),
+          H('2026-11-12T16:45:00Z', 'm1', 'fileAdded', { name: 'Vertrag_Kulturkirche_2026.pdf' }), H('2026-11-24T08:31:00Z', 'm4', 'blockerDecision', { date: '2026-12-20', keep: false })] }),
+    ev('e3', 'g1', 'v3', 'Stadtfest – Bühne am Rhein', 'draft', 'm3', [['d31', '2027-05-22', '17:00', '18:15'], ['d32', '2027-05-23', '15:00', '16:15']],
+      { deadline: '2026-12-10', confirmBy: '2027-01-15', notes: 'Open Air, 75 Minuten. Gage wird noch verhandelt.', history: [H('2026-11-18T12:20:00Z', 'm3', 'created')] }),
+    ev('e4', 'g1', 'v4', 'Abend in der Kellerbühne', 'confirmed', 'm5', [['d41', '2027-01-23', '20:30', '22:30'], ['d42', '2027-01-30', '20:30', '22:30']],
+      { confirmedDateId: 'd41', deadline: '2026-11-25', guests: ['m8'], notes: 'Zwei Sets à 45 Minuten. Übernachtung im Hotel Am Markt ist gebucht (3 Zimmer).',
+        files: [{ name: 'Kellerbuehne_Vertrag.pdf', size: 612000 }],
+        history: [H('2026-11-02T09:10:00Z', 'm5', 'created'), H('2026-11-26T19:03:00Z', 'm5', 'confirmed', { date: '2027-01-23' }), H('2026-11-26T19:05:00Z', 'm5', 'guestInvited', { name: 'Kai Brenner' })] }),
+    ev('e5', 'g1', 'v5', 'Hochzeit Familie Berger', 'draft', 'm5', [['d51', '2027-06-12', '19:00', '23:59'], ['d52', '2027-06-13', '16:00', '20:00']],
+      { deadline: '2026-12-15', confirmBy: '2027-01-10', notes: 'Tanzsets ab 21 Uhr, vorher Sektempfang akustisch.', history: [H('2026-11-27T20:15:00Z', 'm5', 'created')] }),
+    ev('e6', 'g1', 'v2', 'Herbstkonzert in der Kulturkirche', 'confirmed', 'm2', [['d61', '2026-11-14', '20:00', '21:30']],
+      { confirmedDateId: 'd61', history: [H('2026-10-01T10:00:00Z', 'm2', 'created'), H('2026-10-09T10:00:00Z', 'm2', 'confirmed', { date: '2026-11-14' })] }),
+    ev('e7', 'g1', 'v6', 'Firmenfeier Nordlicht', 'cancelled', 'm6', [['d71', '2026-12-05', '19:00', '22:00']],
+      { prevStatus: 'draft', deadline: '2026-11-20', notes: 'Kunde hat das Budget gestrichen.', history: [H('2026-11-03T10:00:00Z', 'm6', 'created'), H('2026-11-19T10:00:00Z', 'm6', 'cancelled')] }),
+    ev('e8', 'g1', 'v7', 'Theaternacht im Schauspielhaus', 'confirmed', 'm4', [['d81', '2027-02-06', '20:00', '21:00'], ['d82', '2027-02-13', '20:00', '21:00'], ['d83', '2027-02-20', '20:00', '21:00']],
+      { confirmedDateId: 'd82', deadline: '2026-11-15', guests: ['m8'], notes: 'Live-Musik zur Lesung, 3 Blöcke. Probe am Nachmittag.', files: [{ name: 'Buehnenplan.jpg', size: 1840000 }],
+        history: [H('2026-10-20T10:00:00Z', 'm1', 'created'), H('2026-11-01T10:00:00Z', 'm1', 'changed', { field: 'pointPerson', from: 'Lena Hoffmann', to: 'Jonas Klein' }),
+          H('2026-11-17T21:48:00Z', 'm5', 'answered', { date: '2027-02-13', value: 'yes', late: true }), H('2026-11-20T10:00:00Z', 'm4', 'confirmed', { date: '2027-02-13' })] }),
+    ev('e9', 'g1', 'v4', 'Frühjahrsabend in der Kellerbühne', 'draft', 'm5', [['d91', '2027-04-17', '20:30', '22:30'], ['d92', '2027-04-24', '20:30', '22:30']],
+      { deadline: '2026-12-20', confirmBy: '2027-01-31', notes: 'Gleiches Programm wie im Januar, Nora fragt nach einem Zusatztermin.', history: [H('2026-11-26T19:10:00Z', 'm5', 'created')] }),
+    ev('e10', 'g1', 'v1', 'Clubnacht im Oktober', 'confirmed', 'm2', [['d101', '2026-10-17', '22:00', '23:30']],
+      { confirmedDateId: 'd101', history: [H('2026-09-01T10:00:00Z', 'm2', 'created'), H('2026-09-10T10:00:00Z', 'm2', 'confirmed', { date: '2026-10-17' })] }),
+    ev('e13', 'g1', 'v1', 'Adventsabend im Gebäude 9', 'confirmed', 'm2', [['d131', '2026-12-03', '20:00', '22:00']],
+      { confirmedDateId: 'd131', notes: 'Kurzes Set, 45 Minuten.', history: [H('2026-11-05T10:00:00Z', 'm2', 'created'), H('2026-11-12T10:00:00Z', 'm2', 'confirmed', { date: '2026-12-03' })] }),
+    ev('e11', 'g2', 'v8', 'Lesung mit Musik', 'draft', 'm5', [['d111', '2026-12-20', '18:00', '19:30'], ['d112', '2026-12-27', '18:00', '19:30']],
+      { deadline: '2026-12-08', confirmBy: '2026-12-10', notes: 'Zwei Sets zwischen den Lesungen, unplugged.', history: [H('2026-11-27T21:00:00Z', 'm5', 'created')] }),
+    ev('e12', 'g2', 'v2', 'Duo im Kirchenschiff', 'confirmed', 'm5', [['d121', '2027-02-27', '19:00', '20:30']],
+      { confirmedDateId: 'd121', history: [H('2026-11-10T10:00:00Z', 'm5', 'created'), H('2026-11-15T10:00:00Z', 'm5', 'confirmed', { date: '2027-02-27' })] }),
+  ];
+  const answers = {};
+  const yes = (e, d, ...ms) => ms.forEach(m => answers[`${e}:${d}:${m}`] = 'yes');
+  const no = (e, d, ...ms) => ms.forEach(m => answers[`${e}:${d}:${m}`] = 'no');
+  yes('e1', 'd11', 'm2', 'm4', 'm5'); yes('e1', 'd12', 'm2', 'm3', 'm5', 'm6'); no('e1', 'd12', 'm4'); yes('e1', 'd13', 'm3', 'm6');
+  yes('e2', 'd21', 'm1', 'm2', 'm3', 'm5'); no('e2', 'd21', 'm4'); yes('e2', 'd22', 'm2'); no('e2', 'd22', 'm1');
+  yes('e3', 'd31', 'm2', 'm3', 'm5'); yes('e3', 'd32', 'm3'); no('e3', 'd32', 'm6');
+  yes('e4', 'd41', 'm2', 'm3', 'm4', 'm5', 'm8'); yes('e4', 'd42', 'm2'); no('e4', 'd42', 'm5');
+  yes('e5', 'd51', 'm5', 'm2'); yes('e5', 'd52', 'm5');
+  yes('e6', 'd61', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6');
+  yes('e8', 'd82', 'm1', 'm2', 'm3', 'm4', 'm5'); yes('e8', 'd81', 'm1'); no('e8', 'd81', 'm3');
+  yes('e9', 'd91', 'm1', 'm5'); yes('e9', 'd92', 'm1', 'm5');
+  yes('e10', 'd101', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6');
+  yes('e13', 'd131', 'm1', 'm2', 'm3', 'm4', 'm5');
+  yes('e11', 'd112', 'm5'); yes('e12', 'd121', 'm1', 'm5');
+  return {
+    members: [
+      { id: 'm1', name: 'Lena Hoffmann', email: 'lena@example.de', superAdmin: true, hue: 262 },
+      { id: 'm2', name: 'Max Becker', email: 'max@example.de', hue: 205 },
+      { id: 'm3', name: 'Sophie Wagner', email: 'sophie@example.de', hue: 340 },
+      { id: 'm4', name: 'Jonas Klein', email: 'jonas@example.de', hue: 150 },
+      { id: 'm5', name: 'Mia Schulz', email: 'mia@example.de', hue: 30 },
+      { id: 'm6', name: 'Tom Richter', email: 'tom@example.de', hue: 185 },
+      { id: 'm7', name: 'Paul Neumann', email: 'paul@example.de', hue: 95, removed: true },
+      { id: 'm8', name: 'Kai Brenner', email: 'kai@example.de', guest: true, hue: 15 },
+    ],
+    groups: [
+      { id: 'g1', name: 'Band', members: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'], admins: ['m2'], guests: ['m8'] },
+      { id: 'g2', name: 'Duo', members: ['m1', 'm5'], admins: ['m5'], guests: [] },
+    ],
+    blockers: [
+      { id: 'b1', memberId: 'm4', from: '2026-12-18', to: '2026-12-21', reason: 'Familienbesuch in Leipzig' },
+      { id: 'b2', memberId: 'm3', from: '2026-12-12', to: '2026-12-12', reason: 'Nicht verfügbar' },
+      { id: 'b3', memberId: 'm6', from: '2027-01-20', to: '2027-01-25', reason: 'Tour mit Kopfkino' },
+      { id: 'b4', memberId: 'm1', from: '2027-06-10', to: '2027-06-14', reason: 'Urlaub' },
+      { id: 'b5', memberId: 'm7', from: '2026-12-01', to: '2026-12-31', reason: 'Elternzeit' },
+    ],
+    venues, events, answers,
+    unread: {
+      'e5:m1': [{ kind: 'autoBlocked', cause: 'blocker' }],
+      'e1:m1': [{ kind: 'created' }],
+      'e11:m1': [{ kind: 'created' }],
+      'e4:m8': [{ kind: 'guestInvited' }],
+    },
+  };
+}
+
+
+/* Demo data uses a nested shape for readability; the store keeps Verlauf and Gäste as their own records. */
+function toStoreSeed(st) {
+  const history = [], eventGuests = [];
+  st.events.forEach(e => {
+    e.history.forEach(h => history.push({ eventId: e.id, ...h }));
+    e.guests.forEach(m => eventGuests.push({ eventId: e.id, memberId: m }));
+    delete e.history; delete e.guests;
+  });
+  return { ...st, history, eventGuests };
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+   WIRING
+   ═════════════════════════════════════════════════════════════════════════ */
+/* UI session state only (who is logged in, filters, theme). Data lives in the store. */
+const S = {
+  loggedIn: false, me: 'm1', theme: 'system', allowErr: '',
+  login: { step: 'email', email: 'lena@example.de', err: '' },
+  ui: { pastOpen: false, cal: '', calDay: '', calWho: 'me', group: '', filter: 'all' },
+};
+/* The demo data is written for 28 Nov 2026; the real app uses realClock(). Tests can pin another day. */
+const clock = fixedClock(window.SHOWTIME_TODAY || '2026-11-28');
+const today = () => clock.today();
+S.ui.cal = today().slice(0, 7); S.ui.calDay = today();
+const store = createMemoryStore(toStoreSeed(demoState()));
+const access = createAccess(store);
+const availability = createAvailability(store, access, clock);
+const org = createOrg({ store, access, actor: () => S.me });
+const termine = createTermine({ store, access, availability, org, actor: () => S.me, clock });
+const session = createSession({ store });
+const present = createPresent({ store, availability, clock });
+const places = createPlaces(window.SHOWTIME_PLACES === 'fake' ? fakePlaces : livePlaces, () => { if (!sheet) rerender(); });
+
+/* Short read helpers for the views. */
+const M = id => store.member(id), E = id => store.event(id), V = id => store.venue(id), G = id => store.group(id);
+const me = () => M(S.me);
+const can = (action, thing) => access.can(S.me, action, thing);
+const myGroups = () => access.groupsOf(S.me);
+const visibleEvents = () => access.visibleEvents(S.me);
+const needsAnswer = e => availability.needsAnswer(e, S.me);
+const unreadReason = e => History.reasons(store.unread(e.id, S.me));
+const isUnread = e => !!store.unread(e.id, S.me);
+const venueLine = e => { const v = V(e.venueId); return v ? v.name + (city(v.address) ? ', ' + city(v.address) : '') : 'Venue noch offen'; };
+const vmark = v => v.name.replace(/[^\p{L}\p{N} ]/gu, '').split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+const nameOf = id => { const m = M(id); return m ? m.name + (m.removed ? ' (ehemalig)' : '') : 'Unbekannt'; };
+const first = id => (M(id)?.name || '').split(' ')[0];
+const forecastFor = (e, d) => { const s = present.forecastSlot(e, d); return s ? places.forecast(...s) : null; };
+/* Run a command; show the reason instead of crashing when Access says no. */
+const run = fn => { try { return fn(); } catch (err) { toast(err.message || 'Fehler'); return null; } };
+
+/* ═════════════════════════════════════════════════════════════════════════
+   UI (reads through the domain modules, changes data only via termine / org)
+   ═════════════════════════════════════════════════════════════════════════ */
+
+/* ───────── Rendering helpers ───────── */
+const avatar = (id, size = 28) => { const m = M(id); const ini = m.name.split(' ').map(s => s[0]).join('').slice(0, 2); return `<span class="av" style="--h:${m.hue};width:${size}px;height:${size}px;font-size:${Math.round(size * .4)}px" aria-hidden="true">${ini}</span>`; };
+const avatarBtn = () => `<button class="avatar-btn" data-act="viewas" aria-label="Profil und Einstellungen (${esc(me().name)})">${avatar(S.me, 32)}</button>`;
+const topbar = (left = '<span></span>', right = '') => `<div class="topbar" id="topbar">${left}<div class="tb-right">${right}</div></div>`;
+function tix(e) {
+  const ds = liveDates(e).map(d => d.date).sort(); const iso = ds[0];
+  const cls = present.ticketClass(e);
+  const more = e.status === 'draft' && ds.length > 1 ? `<span class="more num">+${ds.length - 1}</span>` : '';
+  return `<span class="tix ${cls}" aria-hidden="true"><span class="wd">${wd(iso)}</span><span class="dn">${dayNum(iso)}</span><span class="mo">${mo(iso)}</span>${more}</span>`;
+}
+const timeTxt = d => d.start ? `${d.start}${d.end ? '–' + d.end : ''} Uhr` : '';
+function row(e) {
+  const dsTxt = liveDates(e).map(d => longDate(d.date)).join(', ');
+  let meta = '';
+  if (e.status === 'cancelled') meta = `<span>Abgesagt</span>`;
+  else if (e.status === 'draft') meta = `<span class="pill draft" style="height:20px;padding:0 7px;font-size:12px">Entwurf</span>`;
+  else { const d = liveDates(e)[0]; if (d.start) meta = `<span class="num">${d.start} Uhr</span>`; }
+  if (myGroups().length > 1) meta += `<span>${esc(G(e.groupId)?.name || '')}</span>`;
+  if (present.phase(e) === 'confirmed') { const w = forecastFor(e, liveDates(e)[0]); if (w) meta += `<span class="wxs" aria-label="${w.text}, ${w.temp} Grad"><span aria-hidden="true">${w.icon}</span> <span class="num">${w.temp}°</span></span>`; }
+  const why = unreadReason(e);
+  return `<a class="row ${e.status === 'cancelled' ? 'is-cancelled' : ''}" href="#/event/${e.id}">
+    ${tix(e)}
+    <span class="body"><span class="sr">${esc(dsTxt)}. </span><span class="t" style="display:block">${esc(e.title)}</span>
+      <span class="s" style="display:block">${esc(venueLine(e))}</span>
+      ${meta ? `<span class="m">${meta}</span>` : ''}${why ? `<span class="m need" style="display:flex">${esc(why)}</span>` : ''}</span>
+    ${isUnread(e) ? '<span class="unread" role="img" aria-label="Ungelesen"></span>' : ''}
+    ${IC.rowChev}</a>`;
+}
+
+/* ───────── Views ───────── */
+/* Filters for the Termine list. Add new ones here: [key, label, test(event)]. Tapping an active filter turns it off. */
+const FILTERS = [
+  ['draft', 'Nicht bestätigt', e => e.status === 'draft'],
+];
+const listHref = () => { const q = new URLSearchParams(); if (S.ui.filter && S.ui.filter !== 'all') q.set('f', S.ui.filter); if (S.ui.group) q.set('g', S.ui.group); const t = q.toString(); return '#/list' + (t ? '?' + t : ''); };
+function viewList() {
+  const flt = FILTERS.find(f => f[0] === S.ui.filter);
+  const groups = myGroups();
+  const grp = groups.length > 1 && groups.find(g => g.id === S.ui.group);
+  const base = visibleEvents().filter(e => !grp || e.groupId === grp.id);
+  const chips = FILTERS.map(([k, l, test]) => {
+    const n = base.filter(e => present.isUpcoming(e) && test(e)).length;
+    return `<button class="chip" data-act="set-filter" data-f="${k}" aria-pressed="${!!flt && k === flt[0]}">${l}<span class="cn num">${n}</span></button>`; }).join('')
+    + (groups.length > 1 ? groups.map(g => `<button class="chip" data-act="set-group" data-g="${g.id}" aria-pressed="${!!grp && grp.id === g.id}">${esc(g.name)}</button>`).join('') : '');
+  const evs = base.filter(flt ? flt[2] : () => true).sort((a, b) => sortDate(a).localeCompare(sortDate(b)));
+  const need = evs.filter(needsAnswer);
+  const upcoming = evs.filter(e => !need.includes(e) && present.isUpcoming(e));
+  const past = evs.filter(e => !present.isUpcoming(e)).reverse();
+  return topbar(`<div class="tb-left" role="group" aria-label="Filter">${chips}</div>`, `${can('event.create') ? `<button class="tb-btn" data-act="new-event" aria-label="Neuer Termin">${IC.plus}</button>` : ''}${avatarBtn()}`) +
+    `<h1 class="sr">Termine</h1>` +
+    (need.length ? `<section class="sec" aria-labelledby="h-need"><h2 class="sec-h" id="h-need">Deine Antwort fehlt <span class="aside num">${need.length}</span></h2><div class="group">${need.map(row).join('')}</div></section>` : '') +
+    `<section class="sec" aria-labelledby="h-up"><h2 class="sec-h" id="h-up">Kommend</h2><div class="group">${upcoming.length ? upcoming.map(row).join('') : `<p class="empty">${flt ? 'Keine offenen Entwürfe.' : access.role(S.me) === 'guest' ? 'Keine Einladungen.' : 'Keine Termine.'}</p>`}</div></section>` +
+    (past.length ? `<section class="sec"><div class="group"><details class="plain" ${S.ui.pastOpen ? 'open' : ''} data-toggle="pastOpen"><summary><span style="font-weight:600">Vergangen & abgesagt</span>&nbsp;<span class="muted num">${past.length}</span>${IC.chevR.replace('<svg', '<svg class="chev"')}</summary><div class="group" style="border-radius:0">${past.map(row).join('')}</div></details></div></section>` : '');
+}
+
+function dateCard(e, d, mode) {
+  const c = availability.counts(e, d), r = store.answer(e.id, d.id, S.me);
+  const conflict = availability.conflict(e, d, S.me);
+  const locked = mode === 'locked' || e.status === 'cancelled' || d.date < today() || !can('event.answer', e);
+  const pct = k => (c[k] / c.total * 100).toFixed(2);
+  const pressed = v => r === v || (v === 'no' && !r && !!conflict);
+  const seg = ['yes', 'no'].map(v => `<button class="${v}" aria-pressed="${pressed(v)}" ${locked ? 'disabled' : ''} data-act="answer" data-e="${e.id}" data-d="${d.id}" data-v="${v}">${LBL[v]}</button>`).join('');
+  const note = present.optionNote(e, d, S.me);
+  const notes = note ? `<p class="note ${note.warn ? 'warn' : ''}">${esc(note.text).replace(/\n/g, '<br>')}</p>` : '';
+  const reasonOf = id => { const x = can('blockers.see', id) && present.blockedReason(e, d, id); return x ? ` <span class="muted">(${esc(x)})</span>` : ''; };
+  const who = ['yes', 'no', 'blocked', 'pending'].filter(k => c.by[k].length).map(k => `<dt><span class="dot ${k}"></span>${LBL[k]} <span class="muted num">${c.by[k].length}</span></dt><dd>${c.by[k].map(id => esc(first(id)) + (access.role(id) === 'guest' ? ' <span class="muted">(Gast)</span>' : '') + (k === 'blocked' ? reasonOf(id) : '')).join(', ')}</dd>`).join('');
+  const editable = can('event.edit', e) && d.date >= today();
+  let extra = '';
+  if (mode === 'open' && editable && e.status === 'draft') extra = `<div class="btn-line"><button class="btn tinted small" data-act="confirm-date" data-e="${e.id}" data-d="${d.id}">Bestätigen</button></div>`;
+  if (mode === 'confirmed' && d.date >= today()) extra = `<div class="btn-line"><button class="btn tinted small" data-act="export-ics" data-e="${e.id}">${IC.cal}In meinen Kalender</button></div>`;
+  if (mode === 'locked' && editable && e.status === 'confirmed') extra = `<div class="btn-line"><button class="btn tinted small" data-act="switch-date" data-e="${e.id}" data-d="${d.id}">Stattdessen bestätigen</button></div>`;
+  return `<article class="dcard ${mode}" aria-label="${esc(longDate(d.date))}">
+    <div class="dt"><div><h3>${esc(longDate(d.date))}</h3>${timeTxt(d) ? `<div class="times num">${timeTxt(d)}</div>` : ''}${mode === 'open' ? weatherLine(e, d) : ''}</div>${mode === 'confirmed' ? '<span class="tag">Bestätigt</span>' : ''}</div>
+    <div class="seg" role="group" aria-label="Deine Antwort für ${esc(longDate(d.date))}">${seg}</div>
+    ${notes}
+    <div class="bar" role="img" aria-label="${c.yes} Ja, ${c.no} Nein, ${c.blocked} blockiert, ${c.pending} offen">${['yes', 'no', 'blocked', 'pending'].filter(k => c[k]).map(k => `<span class="${k}" style="width:${pct(k)}%"></span>`).join('')}</div>
+    <dl class="who-grid" aria-label="Antworten">${who}</dl>
+    ${extra}
+  </article>`;
+}
+
+function weatherCard(e) {
+  if (e.status !== 'confirmed') return '';
+  const d = liveDates(e)[0], w = forecastFor(e, d); if (!w) return '';
+  return `<div class="wxcard"><span class="big" aria-hidden="true">${w.icon}</span><div><div class="t"><b class="num">${w.temp} °C</b> ${w.text}</div><div class="s num">Regen ${w.rain} %, ${esc(medDate(d.date))} um ${d.start}</div></div></div>`;
+}
+function weatherLine(e, d) {
+  const w = forecastFor(e, d);
+  return w ? `<p class="wx"><span class="ic" aria-hidden="true">${w.icon}</span><span>${w.text}, <b class="num">${w.temp} °C</b>, Regen ${w.rain} %</span></p>` : '';
+}
+
+function viewEvent(id) {
+  const e = E(id);
+  if (!e || !can('event.see', e)) return topbar(`<a class="back" href="${listHref()}">${IC.chevL}<span>Termine</span></a>`) + `<p class="empty">Termin nicht gefunden.</p>`;
+  const grpName = G(e.groupId)?.name || '';
+  const st = present.label(e);
+  let callouts = '';
+  const why = unreadReason(e);
+  if (why) callouts += `<div class="callout">${IC.sync}<div><b>Neu:</b> ${esc(why)}</div></div>`;
+  const dl = present.deadlines(e, S.me);
+  if (dl) callouts += `<div class="callout ${dl.warn ? 'warn' : ''}">${IC.clock}<div>${dl.lines.join('<br>')}</div></div>`;
+  let dates;
+  if (e.status === 'confirmed') {
+    const conf = e.dates.find(d => d.id === e.confirmedDateId), rest = e.dates.filter(d => d.id !== e.confirmedDateId);
+    dates = dateCard(e, conf, 'confirmed') + (rest.length ? `<details class="who-list" style="margin:4px 4px 0"><summary>Andere Optionen (${rest.length})</summary><div style="margin-top:8px">${rest.map(d => dateCard(e, d, 'locked')).join('')}</div></details>` : '');
+  } else dates = [...e.dates].sort((a, b) => a.date.localeCompare(b.date)).map(d => dateCard(e, d, 'open')).join('');
+
+  const v = V(e.venueId);
+  const files = e.files.map(f => `<div class="cell"><span class="icobox">${/\.(jpe?g|png|heic|webp)$/i.test(f.name) ? IC.img : IC.doc}</span><span class="grow"><span class="trunc" style="display:block">${esc(f.name)}</span><span class="small muted num">${fileSize(f.size)}</span></span></div>`).join('');
+  const guestRows = e.guests.map(M).filter(Boolean).map(m => `<div class="cell">${avatar(m.id, 28)}<span class="grow trunc">${esc(m.name)}</span><button class="rm" data-act="uninvite-guest" data-e="${e.id}" data-m="${m.id}" aria-label="${esc(m.name)} ausladen">${IC.minusC}</button></div>`).join('');
+  const hist = (can('event.history', e) ? termine.history(e.id) : []).reverse().map(h => `<li><div><b>${esc(nameOf(h.by))}</b> ${esc(History.describe(h))}${h.late ? '<span class="late">verspätet</span>' : ''}</div><div class="when num">${stamp(h.at)}</div></li>`).join('');
+  const edit = can('event.edit', e);
+
+  return topbar(`<a class="back" href="${listHref()}">${IC.chevL}<span>Termine</span></a>`, (can('event.share', e) ? `<button class="tb-btn" data-act="share-event" data-e="${e.id}" aria-label="Link teilen">${IC.share}</button>` : '') + (edit ? `<button class="tb-btn" data-act="edit-event" data-e="${e.id}" ${e.status === 'cancelled' ? 'disabled style="opacity:.35"' : ''}>Bearbeiten</button>` : '')) +
+    `<header class="dhead ${e.status === 'cancelled' ? 'cancelled' : ''}"><h1>${esc(e.title)}</h1><div class="tags"><span class="pill ${st[0]}">${st[1]}</span>${myGroups().length > 1 ? `<span class="badge">${esc(grpName)}</span>` : ''}</div>
+      <div class="who">${avatar(e.pointPerson, 24)}<span>Ansprechperson: <b>${esc(first(e.pointPerson))}</b></span></div></header>` +
+    weatherCard(e) + callouts +
+    (can('event.guests', e) ? `<section class="sec"><h2 class="sec-h">Gäste</h2><div class="group">${guestRows}<button class="add" data-act="invite-guest" data-e="${e.id}">${IC.plus}<span>Gast einladen</span></button></div></section>` : '') +
+    `<section class="sec"><h2 class="sec-h">${e.status === 'confirmed' ? 'Termin' : 'Optionen'}</h2>${dates}</section>` +
+    `<section class="sec"><h2 class="sec-h">Venue</h2><div class="group">${v ? venueCells(v, true) : '<p class="empty">Keine Venue</p>'}</div></section>` +
+    (v && v.contacts.length ? `<section class="sec"><h2 class="sec-h">Kontakte</h2><div class="group">${contactCells(v.contacts)}</div></section>` : '') +
+    (e.notes ? `<section class="sec"><h2 class="sec-h">Notizen</h2><div class="group"><div class="notes">${esc(e.notes)}</div></div></section>` : '') +
+    (can('event.files', e) ? `<section class="sec"><h2 class="sec-h">Dateien</h2><div class="group">${files}
+      <label class="add" style="cursor:pointer"><input type="file" class="sr" accept="application/pdf,image/*" multiple data-upload="${e.id}">${IC.upload}<span>PDF oder Bild hinzufügen</span></label></div></section>` : '') +
+    (can('event.history', e) ? `<section class="sec"><div class="group"><details class="plain hist"><summary><span style="font-weight:600">Verlauf</span>&nbsp;<span class="muted num">${hist.length}</span>${IC.chevR.replace('<svg', '<svg class="chev"')}</summary><ul>${hist}</ul></details></div></section>` : '') +
+    (edit ? `<section class="sec"><div class="group">
+      ${present.phase(e) === 'confirmed' ? `<button class="cell act-cell" data-act="to-draft" data-e="${e.id}">Zurück zu Entwurf</button>` : ''}
+      ${e.status === 'cancelled' ? `<button class="cell act-cell" data-act="restore-event" data-e="${e.id}">Wiederherstellen</button>` : `<button class="cell act-cell danger" data-act="cancel-event" data-e="${e.id}">Absagen</button>`}
+    </div></section>` : '');
+}
+
+function viewCalendar() {
+  const [y, m] = S.ui.cal.split('-').map(Number);
+  const first1 = new Date(Date.UTC(y, m - 1, 1)), off = (first1.getUTCDay() + 6) % 7, days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const people = access.calendarPeople(S.me);
+  const who = people.includes(S.ui.calWho) ? S.ui.calWho : S.me;
+  const blockerOn = iso => can('blockers.see', who) ? availability.blockerOf(who, iso) : null;
+  const cells = [];
+  for (let i = 0; i < off; i++) cells.push('<span></span>');
+  for (let n = 1; n <= days; n++) {
+    const iso = `${y}-${String(m).padStart(2, '0')}-${String(n).padStart(2, '0')}`;
+    const evs = visibleEvents().filter(e => e.status !== 'cancelled' && liveDates(e).some(d => d.date === iso));
+    const blk = !!blockerOn(iso);
+    const marks = evs.slice(0, 2).map(e => `<i class="${e.status === 'confirmed' ? 'c' : 'd'}"></i>`).join('') + (blk ? '<i class="b"></i>' : '');
+    const lab = `${longDate(iso)}${evs.length ? ', ' + evs.length + ' Termin' + (evs.length > 1 ? 'e' : '') : ''}${blk ? ', blockiert' : ''}`;
+    cells.push(`<button class="${iso === today() ? 'today' : ''} ${iso < today() ? 'past' : ''} ${blk ? 'blk' : ''}" aria-pressed="${iso === S.ui.calDay}" aria-label="${esc(lab)}" data-act="cal-day" data-iso="${iso}"><span class="n">${n}</span><span class="marks">${marks}</span></button>`);
+  }
+  const sel = S.ui.calDay;
+  const selEv = visibleEvents().filter(e => e.status !== 'cancelled' && liveDates(e).some(d => d.date === sel));
+  const selBl = blockerOn(sel) ? [blockerOn(sel)] : [];
+  const strip = `<div class="chips people" role="group" aria-label="Kalender von">${people.map(id => `<button class="chip" data-act="cal-who" data-w="${id}" aria-pressed="${id === who}">${avatar(id, 22)}${esc(id === S.me ? 'Ich' : first(id))}</button>`).join('')}</div>`;
+  const nav = `<div class="tb-left mnav"><button data-act="cal-nav" data-dir="-1" aria-label="Vorheriger Monat">${IC.chevL}</button><span class="mlabel" aria-live="polite">${fMonthY.format(first1)}</span><button data-act="cal-nav" data-dir="1" aria-label="Nächster Monat">${IC.chevR}</button></div>`;
+  const list = can('blockers.see', who) ? availability.blockersOf(who) : [];
+  const mine = who === S.me;
+  return topbar(nav, `<button class="tb-btn" data-act="new-blocker" aria-label="Blocker eintragen">${IC.plus}</button>${avatarBtn()}`) + `<h1 class="sr">Kalender</h1>
+    ${strip}
+    <div class="cal"><div class="cal-wd" aria-hidden="true">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(s => `<span>${s}</span>`).join('')}</div><div class="cal-grid">${cells.join('')}</div></div>
+    ${selEv.length || selBl.length ? `<section class="sec"><h2 class="sec-h" style="font-size:17px">${esc(longDate(sel))}</h2><div class="group">
+      ${selEv.map(row).join('')}
+      ${selBl.map(b => `<div class="cell">${avatar(b.memberId)}<span class="grow"><span style="display:block">${esc(first(b.memberId))}</span><span class="small muted">${esc(b.reason)}</span></span></div>`).join('')}
+    </div></section>` : ''}
+    <section class="sec"><h2 class="sec-h" style="font-size:17px">${mine ? 'Deine Blocker' : 'Blocker von ' + esc(first(who))}</h2><div class="group">
+      ${list.map(b => `<div class="cell"><span class="grow"><span style="display:block" class="num">${esc(rangeTxt(b.from, b.to))}</span><span class="small muted">${esc(b.reason)}</span></span>${mine ? `<button class="rm" data-act="del-blocker" data-b="${b.id}" aria-label="Blocker ${esc(rangeTxt(b.from, b.to))} löschen">${IC.trash}</button>` : ''}</div>`).join('')}
+      ${mine ? `<button class="add" data-act="new-blocker">${IC.plus}<span>Blocker eintragen</span></button>` : (list.length ? '' : '<p class="empty">Keine Blocker</p>')}
+    </div></section>
+    <section class="sec"><button class="btn primary block" data-act="cal-sync">${IC.sync}Mit iPhone-Kalender verbinden</button></section>`;
+}
+
+function contactCells(list) {
+  return list.length ? list.map(c => `<a class="cell" href="tel:${esc(c.phone.replace(/\s/g, ''))}" aria-label="${esc(c.name)} anrufen, ${esc(c.phone)}"><span class="icobox">${IC.phone}</span><span class="grow"><span style="display:block" class="trunc">${esc(c.name)}</span><span class="small muted">${esc(c.role)}</span></span><span class="linkcell num small">${esc(c.phone)}</span></a>`).join('') : '<p class="empty">Keine Kontakte</p>';
+}
+function venueCells(v, linkToVenue) {
+  const mapUrl = 'https://maps.apple.com/?q=' + encodeURIComponent(v.name + ', ' + v.address);
+  const head = `<span class="icobox">${IC.pin}</span><span class="grow"><span style="display:block">${esc(v.name)}</span><span class="small muted">${esc(v.address) || 'Keine Adresse'}</span></span>`;
+  return (linkToVenue ? `<a class="cell" href="#/venue/${v.id}">${head}${IC.rowChev.replace('class="chev"', 'class="chev" style="width:9px;height:14px;color:var(--text3)"')}</a>` : `<div class="cell">${head}</div>`)
+    + (v.address ? `<a class="cell act-cell" href="${mapUrl}" target="_blank" rel="noopener">In Karten öffnen</a>` : '')
+    + (linkToVenue && v.notes ? `<div class="notes small muted">${esc(v.notes)}</div>` : '');
+}
+function venueEvents(v) { return visibleEvents().filter(e => e.venueId === v.id).sort((a, b) => sortDate(a).localeCompare(sortDate(b))); }
+function viewVenues() {
+  const list = access.visibleVenues(S.me).map(v => { const evs = venueEvents(v); return { v, evs, next: evs.find(present.isUpcoming) }; })
+    .sort((a, b) => (a.next ? sortDate(a.next) : '9999').localeCompare(b.next ? sortDate(b.next) : '9999') || a.v.name.localeCompare(b.v.name, 'de'));
+  const vrow = ({ v, evs, next }) => `<a class="row" href="#/venue/${v.id}"><span class="vmark" aria-hidden="true">${esc(vmark(v))}</span>
+    <span class="body"><span class="t" style="display:block">${esc(v.name)}</span><span class="s" style="display:block">${esc(city(v.address) || 'Ort offen')}</span>
+    <span class="m"><span class="num">${evs.length} ${evs.length === 1 ? 'Termin' : 'Termine'}</span>${next ? `<span>Nächster: ${esc(shortDate(sortDate(next)))}</span>` : ''}</span></span>${IC.rowChev}</a>`;
+  const withNext = list.filter(x => x.next), rest = list.filter(x => !x.next);
+  return topbar('<span></span>', `${can('venue.create') ? `<button class="tb-btn" data-act="new-venue" aria-label="Neue Venue">${IC.plus}</button>` : ''}${avatarBtn()}`) + `<h1 class="sr">Venues</h1>
+    ${withNext.length ? `<section class="sec"><h2 class="sec-h">Mit Terminen</h2><div class="group">${withNext.map(vrow).join('')}</div></section>` : ''}
+    ${rest.length ? `<section class="sec"><h2 class="sec-h">Weitere</h2><div class="group">${rest.map(vrow).join('')}</div></section>` : ''}`;
+}
+function viewVenue(id) {
+  const v = V(id);
+  if (!v || !can('venue.see', v)) return topbar(`<a class="back" href="#/venues">${IC.chevL}<span>Venues</span></a>`) + '<p class="empty">Venue nicht gefunden.</p>';
+  const evs = venueEvents(v), up = evs.filter(present.isUpcoming), past = evs.filter(e => !up.includes(e)).reverse();
+  const shareTo = myGroups().filter(g => !v.groupIds.includes(g.id) && can('venue.share', { venue: v, group: g }));
+  return topbar(`<a class="back" href="#/venues">${IC.chevL}<span>Venues</span></a>`, can('venue.edit', v) ? `<button class="tb-btn" data-act="edit-venue" data-v="${v.id}">Bearbeiten</button>` : '') +
+    `<header class="dhead"><h1>${esc(v.name)}</h1><div class="who">${esc(city(v.address) || 'Ort offen')}${myGroups().length > 1 ? ', ' + esc(v.groupIds.map(g => G(g)?.name).filter(Boolean).join(' & ')) : ''}</div></header>
+    ${can('event.create') ? `<section class="sec"><button class="btn primary block" data-act="new-event" data-v="${v.id}">${IC.plus}Neuer Termin hier</button>${shareTo.map(g => `<button class="btn tinted block" style="margin-top:8px" data-act="share-venue" data-v="${v.id}" data-g="${g.id}">Auch für ${esc(g.name)} freigeben</button>`).join('')}</section>` : ''}
+    ${up.length ? `<section class="sec"><h2 class="sec-h">Kommend</h2><div class="group">${up.map(row).join('')}</div></section>` : ''}
+    <section class="sec"><h2 class="sec-h">Adresse</h2><div class="group">${venueCells(v, false)}</div></section>
+    <section class="sec"><h2 class="sec-h">Kontakte</h2><div class="group">${contactCells(v.contacts)}</div></section>
+    ${v.notes ? `<section class="sec"><h2 class="sec-h">Infos</h2><div class="group"><div class="notes">${esc(v.notes)}</div></div></section>` : ''}
+    ${past.length ? `<section class="sec"><h2 class="sec-h">Vergangen</h2><div class="group">${past.map(row).join('')}</div></section>` : ''}`;
+}
+
+const SHARE_URL = 'https://showtime.example.app';
+/* .ics export: iPhone offers "Zum Kalender hinzufügen" when opening the file. Times are local (floating). */
+function icsLines(e) {
+  const d = liveDates(e)[0], v = V(e.venueId);
+  const icsEsc = t => String(t).replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
+  const stampOf = (iso, t) => iso.replace(/-/g, '') + 'T' + t.replace(':', '') + '00';
+  let start, end;
+  if (d.start) {
+    start = 'DTSTART:' + stampOf(d.date, d.start);
+    const endT = d.end || String((+d.start.slice(0, 2) + 2) % 24).padStart(2, '0') + d.start.slice(2);
+    end = 'DTEND:' + stampOf(endT <= d.start ? addDays(d.date, 1) : d.date, endT);
+  } else { start = 'DTSTART;VALUE=DATE:' + d.date.replace(/-/g, ''); end = 'DTEND;VALUE=DATE:' + addDays(d.date, 1).replace(/-/g, ''); }
+  return ['BEGIN:VEVENT',
+    `UID:${e.id}@showtime`, 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', start, end,
+    'SUMMARY:' + icsEsc(e.title), v ? 'LOCATION:' + icsEsc([v.name, v.address].filter(Boolean).join(', ')) : '',
+    e.notes ? 'DESCRIPTION:' + icsEsc(e.notes) : '', `URL:${SHARE_URL}/e/${e.id}`, 'END:VEVENT'].filter(Boolean);
+}
+function exportIcs(e, list) {
+  const evs = list || [e];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Showtime//DE', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Showtime', ...evs.flatMap(icsLines), 'END:VCALENDAR'];
+  const url = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/calendar' }));
+  const a = document.createElement('a'); a.href = url; a.download = (list ? 'Showtime' : e.title.replace(/[^\p{L}\p{N}]+/gu, '-')) + '.ics';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast(list ? `${evs.length} Termine exportiert` : 'Kalendereintrag erstellt');
+}
+const shareMsg = () => `Showtime: ${SHARE_URL}\nIn Safari öffnen → Teilen → „Zum Home-Bildschirm“, dann mit deiner E-Mail anmelden.`;
+function viewAdmin() {
+  const groups = access.adminGroups(S.me), sup = access.role(S.me) === 'super';
+  if (!groups.length) return topbar('<span></span>', avatarBtn()) + `<h1 class="sr">Admin</h1><p class="empty">Nur für Admins.</p>`;
+  const people = store.members().filter(m => !m.removed && !m.guest), guests = store.members().filter(m => !m.removed && m.guest);
+  const grow = (href, mark, name, sub) => `<a class="row" href="${href}"><span class="vmark" aria-hidden="true">${mark}</span><span class="body"><span class="t" style="display:block">${esc(name)}</span><span class="s" style="display:block">${sub}</span></span>${IC.rowChev}</a>`;
+  return topbar('<span></span>', avatarBtn()) + `<h1 class="sr">Admin</h1>
+    <section class="sec"><h2 class="sec-h">Gruppen</h2><div class="group">
+      ${groups.map(g => grow(`#/group/${g.id}`, esc(g.name.slice(0, 2).toUpperCase()), g.name, `${g.members.filter(id => !M(id)?.removed).length} Mitglieder${g.guests.length ? `, ${g.guests.length} ${g.guests.length === 1 ? 'Gast' : 'Gäste'}` : ''}`)).join('')}
+      ${sup ? grow('#/group/all', IC.people.replace('<svg', '<svg style="width:22px;height:22px"'), 'Alle Personen', `${people.length} Personen`) + grow('#/group/guests', IC.guest.replace('<svg', '<svg style="width:22px;height:22px"'), 'Gäste', `${guests.length} ${guests.length === 1 ? 'Gast' : 'Gäste'}`) : ''}
+      ${can('group.create') ? `<button class="add" data-act="new-group">${IC.plus}<span>Neue Gruppe</span></button>` : ''}
+    </div></section>
+    ${sup ? `<section class="sec"><h2 class="sec-h">Einladen</h2><div class="group"><div class="invite">
+      <div class="msg" style="margin-top:0">${esc(shareMsg())}</div>
+      <div style="display:flex;gap:8px"><button class="btn tinted small" data-act="copy-invite">${IC.copy}Kopieren</button><button class="btn primary small" data-act="share-invite">${IC.share}Teilen</button></div>
+    </div></div></section>` : ''}`;
+}
+function viewPeople(kind) {
+  const back = topbar(`<a class="back" href="#/admin">${IC.chevL}<span>Admin</span></a>`);
+  if (!can('people.manage')) return back + '<p class="empty">Nur für Admins.</p>';
+  const guestsOnly = kind === 'guests';
+  const list = store.members().filter(m => !m.removed && !!m.guest === guestsOnly), rem = store.members().filter(m => m.removed && !!m.guest === guestsOnly);
+  const sub = m => guestsOnly ? store.events().filter(e => e.guests.includes(m.id)).map(e => e.title).join(', ') || m.email : access.groupsOf(m.id).map(g => g.name).join(', ') || m.email;
+  return back + `<header class="dhead"><h1>${guestsOnly ? 'Gäste' : 'Alle Personen'}</h1><div class="who">${list.length} ${guestsOnly ? (list.length === 1 ? 'Gast' : 'Gäste') : 'Personen'}</div></header>
+    <section class="sec"><div class="group">
+      ${list.length ? list.map(m => `<div class="cell">${avatar(m.id, 32)}<span class="grow"><span style="display:block" class="trunc">${esc(m.name)}${m.id === S.me ? ' <span class="muted">(du)</span>' : ''}</span><span class="small muted trunc" style="display:block">${esc(sub(m))}</span></span>${m.superAdmin ? '<span class="badge acc">Super-Admin</span>' : `<button class="rm" data-act="remove-member" data-m="${m.id}" aria-label="${esc(m.name)} entfernen">${IC.minusC}</button>`}</div>`).join('') : '<p class="empty">Niemand</p>'}
+    </div></section>
+    ${rem.length ? `<section class="sec"><h2 class="sec-h">Entfernt</h2><div class="group">${rem.map(m => `<div class="cell">${avatar(m.id, 32)}<span class="grow trunc muted">${esc(m.name)}</span><button class="btn tinted small" data-act="restore-member" data-m="${m.id}">Wiederherstellen</button></div>`).join('')}</div></section>` : ''}`;
+}
+function viewGroup(id) {
+  if (id === 'all' || id === 'guests') return viewPeople(id);
+  const g = G(id);
+  if (!g || !can('group.manage', g)) return topbar(`<a class="back" href="#/admin">${IC.chevL}<span>Admin</span></a>`) + '<p class="empty">Gruppe nicht gefunden.</p>';
+  const mem = g.members.map(M).filter(m => m && !m.removed), guests = g.guests.map(M).filter(m => m && !m.removed);
+  const roles = can('group.roles');
+  return topbar(`<a class="back" href="#/admin">${IC.chevL}<span>Admin</span></a>`) +
+    `<header class="dhead"><h1>${esc(g.name)}</h1><div class="who">${mem.length} Mitglieder</div></header>
+    <section class="sec"><h2 class="sec-h">Mitglieder</h2><div class="group">
+      ${mem.map(m => { const adm = g.admins.includes(m.id); return `<div class="cell">${avatar(m.id, 32)}<span class="grow"><span style="display:block" class="trunc">${esc(m.name)}${m.id === S.me ? ' <span class="muted">(du)</span>' : ''}</span><span class="small muted trunc" style="display:block">${esc(m.email)}</span></span>
+        ${m.superAdmin ? '<span class="badge acc">Super-Admin</span>' : roles ? `<button class="btn small ${adm ? 'primary' : 'tinted'}" style="min-width:76px" data-act="toggle-group-admin" data-g="${g.id}" data-m="${m.id}" aria-pressed="${adm}" aria-label="${esc(m.name)}: ${adm ? 'Admin, tippen für User' : 'User, tippen für Admin'}">${adm ? 'Admin' : 'User'}</button>` : `<span class="badge ${adm ? 'acc' : ''}">${adm ? 'Admin' : 'User'}</span>`}
+        ${m.id === S.me ? '' : `<button class="rm" data-act="remove-from-group" data-g="${g.id}" data-m="${m.id}" aria-label="${esc(m.name)} aus ${esc(g.name)} entfernen">${IC.minusC}</button>`}</div>`; }).join('')}
+    </div></section>
+    <section class="sec"><h2 class="sec-h">Person hinzufügen</h2>
+      <form class="group" data-form="group-add" data-g="${g.id}" novalidate>
+        <div class="field"><label for="ga-name">Name</label><input id="ga-name" name="name" autocomplete="off" placeholder="Kim Brandt…"></div>
+        <div class="field"><label for="ga-mail">E-Mail</label><input id="ga-mail" name="email" type="email" inputmode="email" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="kim@beispiel.de…"></div>
+        <button class="add" type="submit">${IC.plus}<span>Hinzufügen</span></button>
+      </form>${S.allowErr ? `<p class="err" role="alert">${esc(S.allowErr)}</p>` : ''}</section>
+    <section class="sec"><h2 class="sec-h">Gäste</h2><div class="group">
+      ${guests.length ? guests.map(m => `<div class="cell">${avatar(m.id, 32)}<span class="grow"><span style="display:block" class="trunc">${esc(m.name)}</span><span class="small muted trunc" style="display:block">${esc(m.email)}</span></span><button class="rm" data-act="forget-guest" data-g="${g.id}" data-m="${m.id}" aria-label="${esc(m.name)} aus der Gästeliste entfernen">${IC.minusC}</button></div>`).join('') : '<p class="empty">Gäste lädst du direkt am Termin ein.</p>'}
+    </div></section>`;
+}
+
+function viewLogin() {
+  const L = S.login;
+  const brand = `<div class="brand"><span class="tix" aria-hidden="true"><span class="wd">${wd(today())}</span><span class="dn">${dayNum(today())}</span><span class="mo">${mo(today())}</span></span><h1 translate="no">Showtime</h1></div>`;
+  if (L.step === 'email') return `<div class="login">${brand}
+    <form data-form="login-email" novalidate><div class="group"><div class="field"><label for="lg-mail" class="sr">E-Mail</label><input id="lg-mail" name="email" type="email" inputmode="email" autocomplete="email" spellcheck="false" autocapitalize="off" placeholder="E-Mail-Adresse…" value="${esc(L.email)}" ${L.err ? 'aria-invalid="true" aria-describedby="lg-err"' : ''}></div></div>
+    ${L.err ? `<p class="err" id="lg-err" role="alert" style="margin:0 4px 12px">${esc(L.err)}</p>` : ''}
+    <button class="btn primary block" type="submit">Code senden</button></form>
+    <p class="hint">Demo: lena@ (Super-Admin), max@ (Admin Band), mia@ (Admin Duo), kai@ (Gast), jeweils @example.de. Code ist vorausgefüllt.</p></div>`;
+  return `<div class="login">${brand}
+    <form data-form="login-code" novalidate><p style="margin:0 0 12px;font-size:15px">Code an <b>${esc(L.email)}</b> gesendet.</p>
+    <div class="group"><div class="field"><label for="lg-code" class="sr">6-stelliger Code</label><input id="lg-code" name="code" class="code-input" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" spellcheck="false" placeholder="000000" value="123456" ${L.err ? 'aria-invalid="true" aria-describedby="lg-err"' : ''}></div></div>
+    ${L.err ? `<p class="err" id="lg-err" role="alert" style="margin:0 4px 12px">${esc(L.err)}</p>` : ''}
+    <button class="btn primary block" type="submit">Anmelden</button>
+    <button class="btn tinted block" type="button" data-act="login-back" style="margin-top:8px">Andere E-Mail</button></form></div>`;
+}
+
+/* ───────── Router ───────── */
+const main = document.getElementById('main'), tabbar = document.getElementById('tabbar'), app = document.getElementById('app');
+let lastRoute = '';
+function parse() { const [path, qs] = location.hash.replace(/^#\/?/, '').split('?'); const [v, id] = (path || 'list').split('/'); return { v, id, q: new URLSearchParams(qs || '') }; }
+function render(keepScroll) {
+  let { v, id, q } = parse();
+  if (v === 'list') { S.ui.filter = q.get('f') || 'all'; S.ui.group = q.get('g') || ''; }
+  if (v === 'blockers') v = 'calendar';
+  if (S.loggedIn && ((v === 'calendar' && !can('calendar.view')) || (['admin', 'group'].includes(v) && !can('admin.view')))) v = 'list';
+  if (!S.loggedIn) v = 'login';
+  if (S.loggedIn && v === 'login') v = 'list';
+  const html = { list: viewList, event: () => viewEvent(id), calendar: viewCalendar, venues: viewVenues, venue: () => viewVenue(id), admin: viewAdmin, group: () => viewGroup(id), login: viewLogin }[v] || viewList;
+  const y = window.scrollY;
+  main.innerHTML = html();
+  if (v === 'event' && E(id) && can('event.see', E(id))) termine.markRead(id);
+  const route = v + '/' + (id || '');
+  if (route !== lastRoute) { window.scrollTo(0, 0); lastRoute = route; } else if (keepScroll) window.scrollTo(0, y);
+  app.classList.toggle('no-tabs', v === 'login');
+  tabbar.hidden = v === 'login';
+  if (S.loggedIn) {
+    const needN = visibleEvents().filter(needsAnswer).length;
+    const tabs = [['list', 'Termine', IC.list, needN]];
+    if (can('calendar.view')) tabs.push(['calendar', 'Kalender', IC.cal]);
+    tabs.push(['venues', 'Venues', IC.pin]);
+    if (can('admin.view')) tabs.push(['admin', 'Admin', IC.shield]);
+    const cur = v === 'event' ? 'list' : v === 'venue' ? 'venues' : v === 'group' ? 'admin' : v;
+    tabbar.innerHTML = tabs.map(([k, l, ic, b]) => `<a href="${k === 'list' ? listHref() : '#/' + k}" ${cur === k ? 'aria-current="page"' : ''}>${ic}<span>${l}</span>${b ? `<span class="tb-badge num" aria-label="${b} offen">${b}</span>` : ''}</a>`).join('');
+    // weather is fetched after rendering, never during it
+    places.prefetch(visibleEvents().filter(present.isUpcoming).flatMap(e => liveDates(e).map(d => present.forecastSlot(e, d)).filter(Boolean)));
+  }
+  document.title = v === 'event' && E(id) ? `${E(id).title} – Showtime` : v === 'venue' && V(id) ? `${V(id).name} – Showtime` : 'Showtime';
+  onScroll();
+}
+const rerender = () => render(true);
+window.addEventListener('hashchange', () => render());
+function onScroll() { const t = document.getElementById('topbar'); if (t) t.classList.toggle('scrolled', window.scrollY > 4); }
+window.addEventListener('scroll', onScroll, { passive: true });
+
+/* ───────── Toast / banner ───────── */
+let toastT;
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400); }
+let bannerT;
+function showPush(eid, title, body) {
+  const b = document.getElementById('banner');
+  b.innerHTML = `<button data-act="open-push" data-e="${eid}"><span class="appic" aria-hidden="true">S</span><span style="flex:1;min-width:0"><span class="bt"><span translate="no">Showtime</span><span>jetzt</span></span><span class="bh" style="display:block">${esc(title)}</span><span class="bb" style="display:block">${esc(body)}</span></span></button>`;
+  requestAnimationFrame(() => b.classList.add('show'));
+  clearTimeout(bannerT); bannerT = setTimeout(hidePush, 6500);
+}
+const hidePush = () => document.getElementById('banner').classList.remove('show');
+function demoPush() {
+  const e = visibleEvents().filter(needsAnswer).sort((a, b) => sortDate(a).localeCompare(sortDate(b)))[0];
+  if (e) showPush(e.id, e.status === 'draft' ? `Neuer Entwurf: ${e.title}` : `Bestätigt: ${e.title}`, e.deadline && !present.isLate(e) ? `Antwort bis ${medDate(e.deadline)}` : 'Deine Antwort fehlt');
+  else { const c = visibleEvents().find(x => present.phase(x) === 'confirmed'); if (!c) return; showPush(c.id, `Bestätigt: ${c.title}`, `${longDate(liveDates(c)[0].date)} steht fest`); }
+}
+
+/* ───────── Sheets & alerts ─────────
+   A sheet owns its draft and its errors: { title, ok, draft, errors, body(sheet), onOk(sheet), dirty(sheet), okDisabled(sheet) }.
+   Inputs bind with data-bind="path" into the open sheet's draft. */
+const root = document.getElementById('sheet-root');
+let sheet = null, opener = null;
+function openSheet(s) { if (!sheet) opener = document.activeElement; sheet = { errors: {}, ...s }; renderSheet(true); document.body.classList.add('modal-open'); }
+function renderSheet(first) {
+  if (!sheet) { root.className = ''; root.innerHTML = ''; return; }
+  const sb = root.querySelector('.sheet-b'), y = sb ? sb.scrollTop : 0;
+  root.className = 'open';
+  if (sheet.alert) {
+    root.innerHTML = `<div class="scrim" data-act="sheet-close" aria-hidden="true" style="background:rgba(0,0,0,.3)"></div><div class="alert" role="alertdialog" aria-modal="true" aria-labelledby="al-t" aria-describedby="al-p"><div class="ab"><h2 id="al-t">${esc(sheet.title)}</h2><p id="al-p">${esc(sheet.msg)}</p></div><div class="ac"><button data-act="sheet-close">Abbrechen</button><button data-act="alert-ok" class="${sheet.danger ? 'danger' : ''}">${esc(sheet.ok)}</button></div></div>`;
+  } else {
+    root.innerHTML = `<div class="scrim" data-act="sheet-close" aria-hidden="true"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
+      <div class="sheet-h"><div class="l"><button data-act="sheet-close">Abbrechen</button></div><h2 id="sh-t">${esc(sheet.title)}</h2><div class="r">${sheet.ok ? `<button data-act="sheet-ok" ${sheet.okDisabled && sheet.okDisabled(sheet) ? 'disabled style="opacity:.35"' : ''}>${esc(sheet.ok)}</button>` : ''}</div></div>
+      <div class="sheet-b">${sheet.body(sheet)}</div></div>`;
+    const nb = root.querySelector('.sheet-b'); if (nb && !first) nb.scrollTop = y;
+  }
+  if (first) { const f = root.querySelector(sheet.alert ? '.ac button:last-child' : '.sheet-h button'); f && f.focus(); }
+}
+function closeSheet() { sheet = null; renderSheet(); document.body.classList.remove('modal-open'); if (opener && document.contains(opener)) opener.focus(); }
+const confirmAlert = (title, msg, ok, onOk, danger = false) => openSheet({ alert: true, title, msg, ok, onOk, danger });
+/* Show errors returned by a command and focus the first invalid field. */
+function showErrors(errors) { sheet.errors = errors; renderSheet(); root.querySelector('[aria-invalid="true"]')?.focus(); }
+const errMsg = (s, k) => s.errors[k] ? `<p class="err" role="alert">${esc(s.errors[k])}</p>` : '';
+const inv = (s, k) => s.errors[k] ? 'aria-invalid="true"' : '';
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape' && sheet) { ev.preventDefault(); ACT['sheet-close'](); }
+  if (ev.key === 'Tab' && sheet) { // simple focus trap
+    const f = [...root.querySelectorAll('button:not([disabled]),input,select,textarea,a[href],summary')]; if (!f.length) return;
+    const a = f[0], z = f[f.length - 1];
+    if (ev.shiftKey && document.activeElement === a) { ev.preventDefault(); z.focus(); } else if (!ev.shiftKey && document.activeElement === z) { ev.preventDefault(); a.focus(); }
+  }
+});
+const getPath = (o, p) => p.split('.').reduce((a, k) => a[k], o);
+function setPath(obj, path, val) { const p = path.split('.'); let o = obj; while (p.length > 1) o = o[p.shift()]; o[p[0]] = val; }
+
+/* ───────── Termin form ─────────
+   The form keeps its own editing state and hands termine.save() a plain TerminDraft. */
+let tmp = 1;
+const blankDate = () => ({ key: 'n' + (tmp++), date: '', start: '', end: '' });
+function eventSheet(e, venueId = '') {
+  const gs = myGroups(), vg = venueId && gs.find(g => (V(venueId)?.groupIds || []).includes(g.id));
+  const groupId = e ? e.groupId : ((vg && vg.id) || (gs.find(g => g.id === S.ui.group) || gs[0])?.id);
+  const draft = e
+    ? { id: e.id, status: e.status, confirmedDateId: e.confirmedDateId, groupId, title: e.title, pointPerson: e.pointPerson, deadline: e.deadline, confirmBy: e.confirmBy, venueId: e.venueId, notes: e.notes,
+        dates: e.dates.map(d => ({ key: d.id, id: d.id, date: d.date, start: d.start, end: d.end })) }
+    : { groupId, title: '', pointPerson: S.me, deadline: '', confirmBy: '', venueId, notes: '', dates: [blankDate()] };
+  draft.nv = { name: '', address: '', contacts: [] };
+  const snap = JSON.stringify(draft);
+  openSheet({ title: e ? 'Termin bearbeiten' : 'Neuer Termin', ok: e ? 'Speichern' : 'Anlegen', draft, body: formBody, onOk: saveForm, dirty: s => JSON.stringify(s.draft) !== snap });
+}
+const toTerminDraft = f => ({
+  id: f.id, groupId: f.groupId, title: f.title, pointPerson: f.pointPerson, deadline: f.deadline, confirmBy: f.confirmBy, notes: f.notes,
+  options: f.dates.map(d => ({ id: d.id, date: d.date, start: d.start, end: d.end })),
+  venue: f.venueId === '__new' ? { new: f.nv } : f.venueId ? { id: f.venueId } : null,
+});
+function formBody(s) {
+  const f = s.draft, conf = f.status === 'confirmed';
+  const members = (G(f.groupId)?.members || []).map(M).filter(m => m && !m.removed);
+  if (!members.some(m => m.id === f.pointPerson)) f.pointPerson = members.some(m => m.id === S.me) ? S.me : members[0]?.id;
+  const opt = members.map(m => `<option value="${m.id}" ${m.id === f.pointPerson ? 'selected' : ''}>${esc(m.name)}</option>`).join('');
+  const gsel = myGroups().length > 1 ? `<div class="field"><label for="f-group">Gruppe</label><select id="f-group" data-bind="groupId" data-rerender>${myGroups().map(g => `<option value="${g.id}" ${g.id === f.groupId ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></div>` : '';
+  const dates = f.dates.map((d, i) => {
+    if (conf && d.id && d.id !== f.confirmedDateId) return '';
+    return `<div class="date-edit"><div class="top"><label style="flex:1;flex-direction:column">${conf ? (d.id ? 'Bestätigter Termin' : 'Neue Option') : 'Option ' + (i + 1)}<input type="date" value="${d.date}" data-bind="dates.${i}.date" aria-label="Datum ${conf ? '' : 'Option ' + (i + 1)}" ${i === 0 ? inv(s, 'dates') : ''}></label>
+      ${(!conf && f.dates.length > 1) || (conf && !d.id) ? `<button type="button" class="rm" data-act="f-rm-date" data-i="${i}" aria-label="Option ${i + 1} entfernen">${IC.minusC}</button>` : ''}</div>
+      <div class="times"><label>Beginn<input type="time" value="${d.start}" data-bind="dates.${i}.start"></label><label>Ende<input type="time" value="${d.end}" data-bind="dates.${i}.end"></label></div></div>`;
+  }).join('');
+  const venues = access.venuesFor(f.groupId).concat(f.venueId && f.venueId !== '__new' && !access.venuesFor(f.groupId).some(v => v.id === f.venueId) ? [V(f.venueId)] : []);
+  const vopts = `<option value="">Noch offen</option>` + venues.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'de')).map(v => `<option value="${v.id}" ${v.id === f.venueId ? 'selected' : ''}>${esc(v.name)}</option>`).join('') + `<option value="__new" ${f.venueId === '__new' ? 'selected' : ''}>Neue Venue…</option>`;
+  const cv = f.venueId && f.venueId !== '__new' ? V(f.venueId) : null;
+  const venueBlock = f.venueId === '__new'
+    ? `<div class="field"><label for="f-nvname">Name</label><input id="f-nvname" value="${esc(f.nv.name)}" data-bind="nv.name" autocomplete="off" placeholder="z. B. Kellerbühne…" data-suggest="poi" data-name-path="nv.name" data-addr-path="nv.address" aria-autocomplete="list" aria-controls="sg-f-nvname" aria-expanded="false" ${inv(s, 'venue')}></div><div class="suggest" id="sg-f-nvname" role="listbox" aria-label="Vorschläge" hidden></div>
+       <div class="field"><label for="f-nvaddr">Adresse</label><input id="f-nvaddr" value="${esc(f.nv.address)}" data-bind="nv.address" autocomplete="off" placeholder="Straße, PLZ Ort…" data-suggest="addr" data-name-path="nv.name" data-addr-path="nv.address" aria-autocomplete="list" aria-controls="sg-f-nvaddr" aria-expanded="false"></div><div class="suggest" id="sg-f-nvaddr" role="listbox" aria-label="Vorschläge" hidden></div>
+       ${contactEditor(f.nv.contacts, 'nv.contacts')}`
+    : cv ? `<div class="vsum">${esc(cv.address || 'Keine Adresse')}<br>${cv.contacts.length} ${cv.contacts.length === 1 ? 'Kontakt' : 'Kontakte'}</div>` : '';
+  return `<div class="sec"><div class="group">${gsel}
+      <div class="field"><label for="f-title">Titel</label><input id="f-title" value="${esc(f.title)}" data-bind="title" autocomplete="off" placeholder="z. B. Clubnacht…" ${inv(s, 'title')}></div>
+      <div class="field"><label for="f-pp">Ansprechperson</label><select id="f-pp" data-bind="pointPerson">${opt}</select></div>
+    </div>${errMsg(s, 'title')}${errMsg(s, 'group')}${errMsg(s, 'pointPerson')}</div>
+    <div class="sec"><h3 class="sec-h" style="font-size:17px">${conf ? 'Termin' : 'Optionen'}</h3><div class="group">${dates}
+      <button type="button" class="add" data-act="f-add-date">${IC.plus}<span>${conf ? 'Neue Option' : 'Option hinzufügen'}</span></button></div>
+      ${conf ? '<p class="sec-foot">Setzt den Termin zurück auf Entwurf.</p>' : ''}
+      ${errMsg(s, 'dates')}</div>
+    <div class="sec"><h3 class="sec-h" style="font-size:17px">Fristen</h3><div class="group">
+      <div class="field"><label for="f-dl">Antwort bis</label><input id="f-dl" type="date" value="${f.deadline}" data-bind="deadline"></div>
+      ${conf ? '' : `<div class="field"><label for="f-cb">Venue-Zusage bis</label><input id="f-cb" type="date" value="${f.confirmBy}" data-bind="confirmBy"></div>`}
+    </div></div>
+    <div class="sec"><h3 class="sec-h" style="font-size:17px">Venue</h3><div class="group">
+      <div class="field"><label for="f-venue">Venue</label><select id="f-venue" data-bind="venueId" data-rerender>${vopts}</select></div>
+      ${venueBlock}</div>${errMsg(s, 'venue')}
+</div>
+    <div class="sec"><h3 class="sec-h" style="font-size:17px">Notizen</h3><div class="group"><div class="field col"><label for="f-notes" class="sr">Notizen</label><textarea id="f-notes" data-bind="notes" placeholder="Notizen…">${esc(f.notes)}</textarea></div></div></div>`;
+}
+function contactEditor(list, path) {
+  return list.map((c, i) => `<div class="contact-edit"><label class="full">Name<input value="${esc(c.name)}" data-bind="${path}.${i}.name" autocomplete="off" placeholder="z. B. Katrin Vogel…"></label><button type="button" class="rm" data-act="f-rm-contact" data-path="${path}" data-i="${i}" aria-label="Kontakt ${i + 1} entfernen" style="grid-row:span 2">${IC.minusC}</button>
+      <label>Rolle<input value="${esc(c.role)}" data-bind="${path}.${i}.role" autocomplete="off" placeholder="Booking…"></label><label>Telefon<input type="tel" inputmode="tel" value="${esc(c.phone)}" data-bind="${path}.${i}.phone" autocomplete="off" placeholder="+49 151…"></label></div>`).join('')
+    + `<button type="button" class="add" data-act="f-add-contact" data-path="${path}">${IC.plus}<span>Kontakt hinzufügen</span></button>`;
+}
+function saveForm(s) {
+  const res = run(() => termine.save(toTerminDraft(s.draft)));
+  if (!res) return;
+  if (res.errors) return showErrors(res.errors);
+  closeSheet();
+  if (res.created) { location.hash = '#/event/' + res.id; toast('Entwurf angelegt'); }
+  else { rerender(); toast(res.changes ? 'Änderungen gespeichert' : 'Keine Änderungen'); }
+}
+
+/* ───────── Address suggestions (via places) ───────── */
+let sgTimer, sgAbort;
+function hideSuggest(input) { const box = document.getElementById('sg-' + input.id); if (box) box.hidden = true; input.setAttribute('aria-expanded', 'false'); }
+function suggest(input) {
+  clearTimeout(sgTimer);
+  const q = input.value.trim();
+  if (q.length < 3) return hideSuggest(input);
+  sgTimer = setTimeout(async () => {
+    sgAbort?.abort(); sgAbort = new AbortController();
+    try {
+      const items = await places.suggest(q, sgAbort.signal);
+      const box = document.getElementById('sg-' + input.id);
+      if (!box || document.activeElement !== input) return;
+      if (!items.length) return hideSuggest(input);
+      box.innerHTML = items.map(x => `<button type="button" role="option" data-act="pick-suggest" data-input="${input.id}" data-name="${esc(x.name)}" data-addr="${esc(x.address)}">${IC.pin}${input.dataset.suggest === 'poi' && x.name ? `<span class="sn">${esc(x.name)}</span><span class="sa">${esc(x.address)}</span>` : `<span class="sn" style="font-weight:500">${esc(x.address)}</span>${x.name ? `<span class="sa">${esc(x.name)}</span>` : ''}`}</button>`).join('')
+        + '<div class="sg-attr">Vorschläge: © OpenStreetMap-Mitwirkende</div>';
+      box.hidden = false; input.setAttribute('aria-expanded', 'true');
+    } catch { /* offline or aborted: just no suggestions */ }
+  }, 250);
+}
+function pickSuggestion(d) {
+  const input = document.getElementById(d.input); if (!input || !sheet?.draft) return;
+  const fill = (path, val) => { setPath(sheet.draft, path, val); const el = root.querySelector(`[data-bind="${path}"]`); if (el) el.value = val; };
+  if (input.dataset.suggest === 'poi' && d.name) fill(input.dataset.namePath, d.name);
+  fill(input.dataset.addrPath, d.addr);
+  hideSuggest(input);
+  const addrEl = root.querySelector(`[data-bind="${input.dataset.addrPath}"]`); (addrEl || input).focus();
+  if (addrEl) hideSuggest(addrEl);
+}
+document.addEventListener('focusout', ev => { const t = ev.target; if (t.dataset && t.dataset.suggest) setTimeout(() => { if (!root.contains(document.activeElement) || !document.activeElement.closest('#sg-' + t.id)) hideSuggest(t); }, 150); });
+
+/* ───────── Guests ───────── */
+function guestSheet(e) {
+  const saved = () => G(e.groupId).guests.map(M).filter(m => m && !m.removed && !E(e.id).guests.includes(m.id));
+  openSheet({ title: 'Gast einladen', ok: 'Einladen', draft: { name: '', email: '' }, onOk: s => {
+    const res = run(() => termine.invite(e.id, s.draft)); if (!res) return;
+    if (res.errors) return showErrors(res.errors);
+    closeSheet(); rerender(); toast(`${res.member.name.split(' ')[0]} eingeladen`);
+  }, body: s => `${saved().length ? `<div class="sec"><h3 class="sec-h" style="font-size:17px">Bisherige Gäste</h3><div class="group">${saved().map(m => `<button class="cell pick" data-act="pick-guest" data-e="${e.id}" data-m="${m.id}">${avatar(m.id, 28)}<span class="grow">${esc(m.name)}</span><span class="linkcell small">Einladen</span></button>`).join('')}</div></div>` : ''}
+    <div class="sec"><h3 class="sec-h" style="font-size:17px">Neuer Gast</h3><div class="group">
+      <div class="field"><label for="gs-name">Name</label><input id="gs-name" data-bind="name" autocomplete="off" placeholder="Kim Brandt…" value="${esc(s.draft.name)}" ${inv(s, 'name')}></div>
+      <div class="field"><label for="gs-mail">E-Mail</label><input id="gs-mail" data-bind="email" type="email" inputmode="email" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="kim@beispiel.de…" value="${esc(s.draft.email)}" ${inv(s, 'email')}></div>
+    </div>${errMsg(s, 'name')}${errMsg(s, 'email')}<p class="sec-foot">Sieht nur diesen Termin und seine Venue.</p></div>` });
+}
+
+/* ───────── Venue form ───────── */
+function venueSheet(v) {
+  const draft = v ? { id: v.id, name: v.name, address: v.address, contacts: clone(v.contacts), notes: v.notes }
+    : { name: '', address: '', contacts: [], notes: '', groupId: (myGroups().find(g => g.id === S.ui.group) || myGroups()[0])?.id };
+  const snap = JSON.stringify(draft);
+  openSheet({ title: v ? 'Venue bearbeiten' : 'Neue Venue', ok: v ? 'Speichern' : 'Anlegen', draft, onOk: saveVenue, dirty: s => JSON.stringify(s.draft) !== snap, body: s => `
+    <div class="sec"><div class="group">${!s.draft.id && myGroups().length > 1 ? `<div class="field"><label for="v-group">Gruppe</label><select id="v-group" data-bind="groupId">${myGroups().map(g => `<option value="${g.id}" ${g.id === s.draft.groupId ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></div>` : ''}
+      <div class="field"><label for="v-name">Name</label><input id="v-name" value="${esc(s.draft.name)}" data-bind="name" autocomplete="off" placeholder="z. B. Kellerbühne…" data-suggest="poi" data-name-path="name" data-addr-path="address" aria-autocomplete="list" aria-controls="sg-v-name" aria-expanded="false" ${inv(s, 'name')}></div><div class="suggest" id="sg-v-name" role="listbox" aria-label="Vorschläge" hidden></div>
+      <div class="field"><label for="v-addr">Adresse</label><input id="v-addr" value="${esc(s.draft.address)}" data-bind="address" autocomplete="off" placeholder="Straße, PLZ Ort…" data-suggest="addr" data-name-path="name" data-addr-path="address" aria-autocomplete="list" aria-controls="sg-v-addr" aria-expanded="false"></div><div class="suggest" id="sg-v-addr" role="listbox" aria-label="Vorschläge" hidden></div>
+    </div>${errMsg(s, 'name')}</div>
+    <div class="sec"><h3 class="sec-h" style="font-size:17px">Kontakte</h3><div class="group">${contactEditor(s.draft.contacts, 'contacts')}</div></div>
+    <div class="sec"><h3 class="sec-h" style="font-size:17px">Infos</h3><div class="group"><div class="field col"><label for="v-notes" class="sr">Venue-Infos</label><textarea id="v-notes" data-bind="notes" placeholder="Laden, Parken, Backline…">${esc(s.draft.notes)}</textarea></div></div>
+</div>` });
+}
+function saveVenue(s) {
+  const res = run(() => org.saveVenue(s.draft)); if (!res) return;
+  if (res.errors) return showErrors(res.errors);
+  closeSheet();
+  if (!s.draft.id) { location.hash = '#/venue/' + res.venue.id; toast('Venue angelegt'); } else { rerender(); toast('Venue gespeichert'); }
+}
+
+/* ───────── Blocker form + conflict resolution ───────── */
+function blockerSheet(iso = '') {
+  openSheet({ kind: 'blocker', title: 'Neuer Blocker', ok: 'Weiter', draft: { from: iso, to: iso, reason: 'Nicht verfügbar', step: 1, conflicts: [], autos: [] },
+    body: blockerBody, onOk: blockerNext, okDisabled: s => s.draft.step === 2 && s.draft.conflicts.some(c => !c.choice) });
+}
+function blockerBody(s) {
+  const b = s.draft;
+  if (b.step === 1) return `<div class="sec"><div class="group">
+      <div class="field"><label for="b-from">Von</label><input id="b-from" type="date" value="${b.from}" data-bind="from" min="${today()}" ${inv(s, 'from')}></div>
+      <div class="field"><label for="b-to">Bis</label><input id="b-to" type="date" value="${b.to}" data-bind="to" min="${b.from || today()}" ${inv(s, 'to')}></div>
+      <div class="field"><label for="b-reason">Grund</label><input id="b-reason" value="${esc(b.reason)}" data-bind="reason" autocomplete="off" placeholder="Nicht verfügbar…"></div>
+    </div>${errMsg(s, 'from')}${errMsg(s, 'to')}<p class="sec-foot">Ganztägig, für alle sichtbar.</p></div>`;
+  return `${b.conflicts.length ? `<div class="callout warn" style="margin-top:4px">${IC.alert}<div>Hier hast du schon zugesagt.</div></div>
+    <div class="sec"><h3 class="sec-h" style="font-size:17px">Konflikte</h3><div class="group">
+    ${b.conflicts.map((c, i) => `<div class="conf"><div class="ct">${esc(c.e.title)}</div><div class="small muted">${esc(medDate(c.d.date))}, „Ja“</div>
+      <div class="seg2" role="group" aria-label="Entscheidung für ${esc(c.e.title)}"><button class="no" aria-pressed="${c.choice === 'no'}" data-act="b-choice" data-i="${i}" data-v="no">Absagen</button><button class="keep" aria-pressed="${c.choice === 'keep'}" data-act="b-choice" data-i="${i}" data-v="keep">Trotzdem dabei</button></div></div>`).join('')}
+    </div></div>` : ''}
+    ${b.autos.length ? `<div class="sec"><h3 class="sec-h" style="font-size:17px">Wird abgesagt</h3><div class="group">${b.autos.map(a => `<div class="cell"><span class="grow"><span style="display:block" class="trunc">${esc(a.e.title)}</span><span class="small muted">${esc(medDate(a.d.date))}</span></span></div>`).join('')}</div></div>` : ''}`;
+}
+function blockerNext(s) {
+  const b = s.draft;
+  if (b.step === 1) {
+    const p = termine.previewBlocker(b.from, b.to);
+    if (p.errors) return showErrors(p.errors);
+    Object.assign(b, { to: p.to, conflicts: p.conflicts.map(x => ({ ...x, choice: '' })), autos: p.autos });
+    if (b.conflicts.length || b.autos.length) { b.step = 2; s.errors = {}; s.ok = 'Speichern'; return renderSheet(); }
+  }
+  const decisions = Object.fromEntries(b.conflicts.map(c => [`${c.e.id}:${c.d.id}`, c.choice]));
+  const res = run(() => termine.addBlocker({ from: b.from, to: b.to, reason: b.reason }, decisions)); if (!res) return;
+  if (res.errors) return showErrors(res.errors);
+  closeSheet(); rerender();
+  toast(res.declined ? `Blocker gespeichert, ${res.declined} ${res.declined === 1 ? 'Absage' : 'Absagen'}` : 'Blocker gespeichert');
+}
+
+/* ───────── Actions ───────── */
+const ACT = {
+  'viewas': () => openSheet({ title: me().name, body: () => `<div class="sec"><h3 class="sec-h" style="font-size:17px">Darstellung</h3><div class="seg theme" role="group" aria-label="Darstellung">${[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button data-act="set-theme" data-t="${k}" aria-pressed="${S.theme === k}">${l}</button>`).join('')}</div></div>
+      <div class="sec"><h3 class="sec-h" style="font-size:17px">Ansicht als… <span class="aside">nur im Mockup</span></h3><div class="group">${store.members().filter(m => !m.removed).map(m => `<button class="cell pick" data-act="pick-user" data-m="${m.id}" aria-pressed="${m.id === S.me}">${avatar(m.id, 32)}<span class="grow">${esc(m.name)} ${m.superAdmin ? '<span class="badge acc">Super-Admin</span>' : m.guest ? '<span class="badge">Gast</span>' : store.groups().filter(g => g.admins.includes(m.id)).map(g => `<span class="badge">Admin ${esc(g.name)}</span>`).join(' ')}</span>${m.id === S.me ? `<span style="color:var(--accent)" aria-hidden="true">✓</span>` : ''}</button>`).join('')}</div></div>
+      <div class="sec"><div class="group"><button class="cell act-cell" data-act="demo-push">Push-Mitteilung simulieren</button><button class="cell act-cell danger" data-act="logout">Abmelden</button></div></div>` }),
+  'pick-user': d => { S.me = d.m; S.ui.group = ''; closeSheet(); const { v, id } = parse(); if ((v === 'event' && E(id) && !can('event.see', E(id))) || (v === 'venue' && V(id) && !can('venue.see', V(id)))) location.hash = '#/list'; rerender(); toast(`Ansicht: ${first(d.m)}`); },
+  'set-filter': d => { S.ui.filter = S.ui.filter === d.f ? 'all' : d.f; history.replaceState(null, '', listHref()); rerender(); },
+  'set-group': d => { S.ui.group = S.ui.group === d.g ? '' : d.g; history.replaceState(null, '', listHref()); rerender(); },
+  'pick-suggest': d => pickSuggestion(d),
+  'set-theme': d => { applyTheme(d.t); renderSheet(); },
+  'new-venue': () => venueSheet(null),
+  'edit-venue': d => venueSheet(V(d.v)),
+  'demo-push': () => { closeSheet(); setTimeout(demoPush, 300); },
+  'logout': () => { closeSheet(); S.loggedIn = false; S.login = { step: 'email', email: '', err: '' }; location.hash = '#/login'; render(); },
+  'login-back': () => { S.login = { step: 'email', email: S.login.email, err: '' }; render(); },
+  'open-push': d => { hidePush(); location.hash = '#/event/' + d.e; },
+  'new-event': d => eventSheet(null, d.v || ''),
+  'edit-event': d => eventSheet(E(d.e)),
+  'sheet-close': () => {
+    if (sheet && sheet.alert && sheet.back) { sheet = sheet.back; renderSheet(true); return; }
+    if (sheet && sheet.dirty && sheet.dirty(sheet)) { openSheet({ alert: true, title: 'Änderungen verwerfen?', msg: '', ok: 'Verwerfen', danger: true, onOk: () => {}, back: sheet }); return; }
+    closeSheet();
+  },
+  'sheet-ok': () => sheet.onOk(sheet),
+  'alert-ok': () => { const f = sheet.onOk; closeSheet(); f(); },
+  'f-add-date': () => { sheet.draft.dates.push(blankDate()); renderSheet(); const ins = root.querySelectorAll('.date-edit input[type=date]'); ins[ins.length - 1]?.focus(); },
+  'f-rm-date': d => { sheet.draft.dates.splice(+d.i, 1); renderSheet(); },
+  'f-add-contact': d => { getPath(sheet.draft, d.path).push({ name: '', role: '', phone: '' }); renderSheet(); const ins = root.querySelectorAll('.contact-edit input'); ins[ins.length - 3]?.focus(); },
+  'f-rm-contact': d => { getPath(sheet.draft, d.path).splice(+d.i, 1); renderSheet(); },
+  'answer': d => {
+    const res = run(() => termine.answer(d.e, d.d, d.v));
+    if (res && res.clashes) {
+      const { title, msg } = present.clashDialog(E(d.e).dates.find(x => x.id === d.d), res.clashes);
+      return confirmAlert(title, msg, 'Trotzdem Ja', () => { run(() => termine.answer(d.e, d.d, d.v, { force: true })); rerender(); });
+    }
+    rerender();
+  },
+  'confirm-date': d => {
+    const e = E(d.e), dt = e.dates.find(x => x.id === d.d);
+    confirmAlert(`${medDate(dt.date)} bestätigen?`, present.summary(availability.counts(e, dt)), 'Bestätigen', () => { run(() => termine.confirm(e.id, dt.id)); rerender(); toast('Termin bestätigt'); });
+  },
+  'switch-date': d => {
+    const e = E(d.e), dt = e.dates.find(x => x.id === d.d);
+    confirmAlert(`Auf ${medDate(dt.date)} wechseln?`, present.summary(availability.counts(e, dt)), 'Wechseln', () => { run(() => termine.move(e.id, dt.id)); rerender(); toast('Termin verschoben'); });
+  },
+  'share-event': async d => {
+    const e = E(d.e), url = `${SHARE_URL}/e/${e.id}`, when = liveDates(e).map(x => shortDate(x.date)).join(' / ');
+    const text = `${e.title} (${when})`;
+    if (navigator.share) { try { await navigator.share({ title: e.title, text, url }); } catch {} }
+    else { try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Link kopiert'); } catch { toast(url); } }
+  },
+  'to-draft': d => confirmAlert('Zurück zu Entwurf?', 'Antworten bleiben erhalten.', 'Zurücksetzen', () => { run(() => termine.toDraft(d.e)); rerender(); toast('Wieder Entwurf'); }),
+  'cancel-event': d => confirmAlert('Termin absagen?', 'Lässt sich wiederherstellen.', 'Absagen', () => { run(() => termine.cancel(d.e)); rerender(); toast('Termin abgesagt'); }, true),
+  'restore-event': d => { run(() => termine.restore(d.e)); rerender(); toast('Termin wiederhergestellt'); },
+  'cal-nav': d => { const [y, m] = S.ui.cal.split('-').map(Number); const nd = new Date(Date.UTC(y, m - 1 + (+d.dir), 1)); S.ui.cal = nd.toISOString().slice(0, 7); rerender(); },
+  'cal-sync': () => {
+    const confirmed = visibleEvents().filter(e => present.phase(e) === 'confirmed');
+    openSheet({ title: 'iPhone-Kalender', body: () => `<div class="sec"><div class="group"><div class="notes">Bestätigte Termine deiner Gruppen erscheinen in deinem Kalender und bleiben aktuell. Blocker werden nicht übertragen.</div></div></div>
+      <div class="sec"><button class="btn primary block" data-act="cal-subscribe">${IC.sync}Abonnieren</button><button class="btn tinted block" style="margin-top:8px" data-act="cal-export">${IC.cal}Einmalig exportieren (${confirmed.length})</button></div>` });
+  },
+  'cal-subscribe': () => { closeSheet(); toast('Echte App: öffnet den iPhone-Kalender'); },
+  'cal-export': () => { closeSheet(); exportIcs(null, visibleEvents().filter(e => present.phase(e) === 'confirmed')); },
+  'cal-who': d => { S.ui.calWho = d.w; rerender(); },
+  'export-ics': d => exportIcs(E(d.e)),
+  'cal-day': d => { S.ui.calDay = d.iso; rerender(); },
+  'new-blocker': d => blockerSheet(d.iso || ''),
+  'del-blocker': d => { const b = availability.blockersOf(S.me).find(x => x.id === d.b); if (!b) return; confirmAlert('Blocker löschen?', rangeTxt(b.from, b.to), 'Löschen', () => { run(() => termine.removeBlocker(d.b)); rerender(); toast('Blocker gelöscht'); }, true); },
+  'b-choice': d => { sheet.draft.conflicts[+d.i].choice = d.v; renderSheet(); },
+  'copy-invite': async () => { try { await navigator.clipboard.writeText(shareMsg()); toast('Einladung kopiert'); } catch { toast('Kopieren nicht möglich'); } },
+  'share-invite': async () => { if (navigator.share) { try { await navigator.share({ title: 'Showtime', text: shareMsg(), url: SHARE_URL }); } catch {} } else { ACT['copy-invite'](); } },
+  'toggle-group-admin': d => { const on = run(() => org.toggleAdmin(d.g, d.m)); rerender(); if (on !== null) toast(`${first(d.m)} ist jetzt ${on ? 'Admin' : 'User'} in ${G(d.g).name}`); },
+  'remove-from-group': d => { const g = G(d.g), m = M(d.m); confirmAlert(`${m.name} aus ${g.name} entfernen?`, 'Antworten bleiben erhalten.', 'Entfernen', () => { run(() => org.removeFromGroup(g.id, m.id)); rerender(); toast(`${first(m.id)} entfernt`); }, true); },
+  'forget-guest': d => { run(() => org.forgetGuest(d.g, d.m)); rerender(); },
+  'new-group': () => openSheet({ title: 'Neue Gruppe', ok: 'Anlegen', draft: { name: '' },
+    body: s => `<div class="sec"><div class="group"><div class="field"><label for="ng-name">Name</label><input id="ng-name" data-bind="name" autocomplete="off" placeholder="z. B. Trio…" value="${esc(s.draft.name)}" ${inv(s, 'name')}></div></div>${errMsg(s, 'name')}</div>`,
+    onOk: s => { const res = run(() => org.createGroup(s.draft.name)); if (!res) return; if (res.errors) return showErrors(res.errors); closeSheet(); location.hash = '#/group/' + res.group.id; toast('Gruppe angelegt'); } }),
+  'share-venue': d => { run(() => org.shareVenue(d.v, d.g)); rerender(); toast(`Für ${G(d.g).name} freigegeben`); },
+  'uninvite-guest': d => { const m = M(d.m); confirmAlert(`${m.name} ausladen?`, '', 'Ausladen', () => { run(() => termine.uninvite(d.e, d.m)); rerender(); }, true); },
+  'invite-guest': d => guestSheet(E(d.e)),
+  'pick-guest': d => { const res = run(() => termine.invite(d.e, d.m)); closeSheet(); rerender(); if (res?.member) toast(`${first(res.member.id)} eingeladen`); },
+  'remove-member': d => { const m = M(d.m); confirmAlert(`${m.name} entfernen?`, 'Lässt sich rückgängig machen.', 'Entfernen', () => { run(() => org.setRemoved(m.id, true)); rerender(); toast(`${first(m.id)} entfernt`); }, true); },
+  'restore-member': d => { run(() => org.setRemoved(d.m, false)); rerender(); toast(`${first(d.m)} ist wieder dabei`); },
+};
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-act]'); if (!t || t.disabled) return;
+  const f = ACT[t.dataset.act]; if (!f) return;
+  ev.preventDefault(); f(t.dataset, t, ev);
+});
+/* One binding scheme: data-bind="path" writes into the open sheet's draft. */
+function bindInput(t) {
+  if (!t.dataset.bind || !sheet?.draft) return;
+  setPath(sheet.draft, t.dataset.bind, t.value);
+  if (sheet.errors[t.dataset.bind]) delete sheet.errors[t.dataset.bind];
+  if (sheet.kind === 'blocker' && t.dataset.bind === 'from') { const to = root.querySelector('#b-to'); if (to) { to.min = t.value; if (!sheet.draft.to || sheet.draft.to < t.value) { sheet.draft.to = t.value; to.value = t.value; } } }
+}
+document.addEventListener('input', ev => { bindInput(ev.target); if (ev.target.dataset.suggest) suggest(ev.target); });
+document.addEventListener('change', ev => {
+  const t = ev.target;
+  bindInput(t);
+  if ('rerender' in t.dataset && sheet) { renderSheet(); root.querySelector('#' + t.id)?.focus(); }
+  if (t.dataset.upload && t.files.length) {
+    const n = t.files.length; run(() => termine.addFiles(t.dataset.upload, [...t.files]));
+    rerender(); toast(n === 1 ? 'Datei hinzugefügt' : `${n} Dateien hinzugefügt`);
+  }
+});
+document.addEventListener('toggle', ev => { const t = ev.target; if (t.dataset && t.dataset.toggle) S.ui[t.dataset.toggle] = t.open; }, true);
+document.addEventListener('submit', ev => {
+  const f = ev.target.dataset.form; if (!f) return; ev.preventDefault();
+  const fd = new FormData(ev.target);
+  if (f === 'login-email') {
+    const res = session.requestCode(String(fd.get('email') || ''));
+    S.login.email = String(fd.get('email') || '').trim().toLowerCase();
+    if (res.errors) S.login.err = res.errors.email; else { S.login.err = ''; S.login.step = 'code'; S.login.email = res.email; }
+    render(); setTimeout(() => (document.getElementById('lg-code') || document.getElementById('lg-mail'))?.focus(), 30);
+  }
+  if (f === 'login-code') {
+    const res = session.verify(S.login.email, String(fd.get('code') || ''));
+    if (res.errors) { S.login.err = res.errors.code; render(); document.getElementById('lg-code')?.focus(); return; }
+    S.me = res.memberId; S.loggedIn = true; location.hash = '#/list'; render();
+    setTimeout(demoPush, 1800);
+  }
+  if (f === 'group-add') {
+    const gid = ev.target.dataset.g;
+    const res = run(() => org.addToGroup(gid, { name: String(fd.get('name') || ''), email: String(fd.get('email') || '') }));
+    if (res) { S.allowErr = res.errors ? Object.values(res.errors)[0] : ''; if (res.member) toast(`${res.member.name.split(' ')[0]} ist jetzt in ${G(gid).name}`); }
+    rerender();
+  }
+});
+
+function applyTheme(t) {
+  S.theme = t;
+  const rootEl = document.documentElement;
+  if (t === 'system') rootEl.removeAttribute('data-theme'); else rootEl.dataset.theme = t;
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
+    if (!m.dataset.orig) m.dataset.orig = m.content;
+    m.content = t === 'system' ? m.dataset.orig : (t === 'dark' ? '#242A3B' : '#F2F2F7');
+  });
+  try { localStorage.setItem('showtime-theme', t); } catch {}
+}
+let savedTheme = 'system';
+try { savedTheme = localStorage.getItem('showtime-theme') || 'system'; } catch {}
+applyTheme(savedTheme);
+render();
+</script>
+</body>
+</html>

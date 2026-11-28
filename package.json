@@ -1,0 +1,10 @@
+{
+  "name": "showtime-mockup",
+  "private": true,
+  "scripts": {
+    "test": "node tests/modules.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "24.1.3"
+  }
+}
