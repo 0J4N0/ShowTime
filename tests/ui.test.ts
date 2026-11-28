@@ -5,7 +5,7 @@ import { demoSeed } from '../src/demo/seed';
 import { startApp } from '../src/ui/app.js';
 
 /* Boots the real UI in jsdom on the demo data and clicks through it. */
-const state: { me: string; loginEmail: string; loggedIn?: boolean } = { me: 'm1', loginEmail: 'lena@example.de' };
+const state: { me: string; loginEmail: string; loggedIn?: boolean; demo?: boolean } = { me: 'm1', loginEmail: 'lena@example.de', demo: true };
 const errors: string[] = [];
 const $ = (sel: string) => document.querySelector(sel) as HTMLElement | null;
 const text = (sel: string) => $(sel)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
