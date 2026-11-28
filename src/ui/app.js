@@ -11,13 +11,13 @@ export const city = addr => (addr || '').split(',').pop().replace(/\d{5}/, '').t
  * Starts the app in the current document.
  * @param {import('../domain').Domain} domain
  * @param {{ me: string } & Record<string, any>} S  UI session state; shared with main so the domain knows who acts.
- * @returns {{ render: () => void, rerender: () => void, refresh: () => void }}
+ * @returns {{ render: () => void, rerender: () => void, refresh: () => void, toast: (msg: string) => void }}
  */
 export function startApp(domain, S) {
   const { store, clock, fmt, access, availability, org, termine, session, present, places, history: History } = domain;
   const { wd, dayNum, mo, longDate, medDate, shortDate, stamp, fileSize } = fmt;
   Object.assign(S, { loggedIn: false, theme: 'system', allowErr: '',
-    login: { step: 'email', email: S.loginEmail || '', err: '' },
+    login: { step: 'email', email: S.loginEmail || '', err: S.notice || '', busy: false },
     ui: { pastOpen: false, cal: clock.today().slice(0, 7), calDay: clock.today(), calWho: 'me', group: '', filter: 'all' }, ...S });
 
   /* Short read helpers for the views. */
@@ -275,7 +275,7 @@ export function startApp(domain, S) {
   const shareMsg = () => `Showtime: ${SHARE_URL}\nIn Safari öffnen → Teilen → „Zum Home-Bildschirm“, dann mit deiner E-Mail anmelden.`;
   function viewAdmin() {
     const groups = access.adminGroups(S.me), sup = access.role(S.me) === 'super';
-    if (!groups.length) return topbar('<span></span>', avatarBtn()) + `<h1 class="sr">Admin</h1><p class="empty">Nur für Admins.</p>`;
+    if (!groups.length && !sup) return topbar('<span></span>', avatarBtn()) + `<h1 class="sr">Admin</h1><p class="empty">Nur für Admins.</p>`;
     const people = store.members().filter(m => !m.removed && !m.guest), guests = store.members().filter(m => !m.removed && m.guest);
     const grow = (href, mark, name, sub) => `<a class="row" href="${href}"><span class="vmark" aria-hidden="true">${mark}</span><span class="body"><span class="t" style="display:block">${esc(name)}</span><span class="s" style="display:block">${sub}</span></span>${IC.rowChev}</a>`;
     return topbar('<span></span>', avatarBtn()) + `<h1 class="sr">Admin</h1>
@@ -331,13 +331,13 @@ export function startApp(domain, S) {
     if (L.step === 'email') return `<div class="login">${brand}
       <form data-form="login-email" novalidate><div class="group"><div class="field"><label for="lg-mail" class="sr">E-Mail</label><input id="lg-mail" name="email" type="email" inputmode="email" autocomplete="email" spellcheck="false" autocapitalize="off" placeholder="E-Mail-Adresse…" value="${esc(L.email)}" ${L.err ? 'aria-invalid="true" aria-describedby="lg-err"' : ''}></div></div>
       ${L.err ? `<p class="err" id="lg-err" role="alert" style="margin:0 4px 12px">${esc(L.err)}</p>` : ''}
-      <button class="btn primary block" type="submit">Code senden</button></form>
-      <p class="hint">Demo: lena@ (Super-Admin), max@ (Admin Band), mia@ (Admin Duo), kai@ (Gast), jeweils @example.de. Code ist vorausgefüllt.</p></div>`;
+      <button class="btn primary block" type="submit" ${L.busy ? 'disabled' : ''}>${L.busy ? 'Wird gesendet…' : 'Code senden'}</button></form>
+      ${S.demo ? '<p class="hint">Demo: lena@ (Super-Admin), max@ (Admin Band), mia@ (Admin Duo), kai@ (Gast), jeweils @example.de. Code ist vorausgefüllt.</p>' : ''}</div>`;
     return `<div class="login">${brand}
-      <form data-form="login-code" novalidate><p style="margin:0 0 12px;font-size:15px">Code an <b>${esc(L.email)}</b> gesendet.</p>
-      <div class="group"><div class="field"><label for="lg-code" class="sr">6-stelliger Code</label><input id="lg-code" name="code" class="code-input" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" spellcheck="false" placeholder="000000" value="123456" ${L.err ? 'aria-invalid="true" aria-describedby="lg-err"' : ''}></div></div>
+      <form data-form="login-code" novalidate><p style="margin:0 0 12px;font-size:15px">Code an <b>${esc(L.email)}</b> gesendet.${S.demo ? '' : ' Du kannst auch auf den Link in der E-Mail tippen.'}</p>
+      <div class="group"><div class="field"><label for="lg-code" class="sr">6-stelliger Code</label><input id="lg-code" name="code" class="code-input" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" spellcheck="false" placeholder="000000" value="${S.demo ? '123456' : ''}" ${L.err ? 'aria-invalid="true" aria-describedby="lg-err"' : ''}></div></div>
       ${L.err ? `<p class="err" id="lg-err" role="alert" style="margin:0 4px 12px">${esc(L.err)}</p>` : ''}
-      <button class="btn primary block" type="submit">Anmelden</button>
+      <button class="btn primary block" type="submit" ${L.busy ? 'disabled' : ''}>${L.busy ? 'Einen Moment…' : 'Anmelden'}</button>
       <button class="btn tinted block" type="button" data-act="login-back" style="margin-top:8px">Andere E-Mail</button></form></div>`;
   }
 
@@ -619,8 +619,8 @@ export function startApp(domain, S) {
   /* ───────── Actions ───────── */
   const ACT = {
     'viewas': () => openSheet({ title: me().name, body: () => `<div class="sec"><h3 class="sec-h" style="font-size:17px">Darstellung</h3><div class="seg theme" role="group" aria-label="Darstellung">${[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button data-act="set-theme" data-t="${k}" aria-pressed="${S.theme === k}">${l}</button>`).join('')}</div></div>
-        <div class="sec"><h3 class="sec-h" style="font-size:17px">Ansicht als… <span class="aside">nur im Mockup</span></h3><div class="group">${store.members().filter(m => !m.removed).map(m => `<button class="cell pick" data-act="pick-user" data-m="${m.id}" aria-pressed="${m.id === S.me}">${avatar(m.id, 32)}<span class="grow">${esc(m.name)} ${m.superAdmin ? '<span class="badge acc">Super-Admin</span>' : m.guest ? '<span class="badge">Gast</span>' : store.groups().filter(g => g.admins.includes(m.id)).map(g => `<span class="badge">Admin ${esc(g.name)}</span>`).join(' ')}</span>${m.id === S.me ? `<span style="color:var(--accent)" aria-hidden="true">✓</span>` : ''}</button>`).join('')}</div></div>
-        <div class="sec"><div class="group"><button class="cell act-cell" data-act="demo-push">Push-Mitteilung simulieren</button><button class="cell act-cell danger" data-act="logout">Abmelden</button></div></div>` }),
+        ${S.demo ? `<div class="sec"><h3 class="sec-h" style="font-size:17px">Ansicht als… <span class="aside">nur in der Demo</span></h3><div class="group">${store.members().filter(m => !m.removed).map(m => `<button class="cell pick" data-act="pick-user" data-m="${m.id}" aria-pressed="${m.id === S.me}">${avatar(m.id, 32)}<span class="grow">${esc(m.name)} ${m.superAdmin ? '<span class="badge acc">Super-Admin</span>' : m.guest ? '<span class="badge">Gast</span>' : store.groups().filter(g => g.admins.includes(m.id)).map(g => `<span class="badge">Admin ${esc(g.name)}</span>`).join(' ')}</span>${m.id === S.me ? `<span style="color:var(--accent)" aria-hidden="true">✓</span>` : ''}</button>`).join('')}</div></div>` : ''}
+        <div class="sec"><div class="group">${S.demo ? '<button class="cell act-cell" data-act="demo-push">Push-Mitteilung simulieren</button>' : ''}<button class="cell act-cell danger" data-act="logout">Abmelden</button></div></div>` }),
     'pick-user': d => { S.me = d.m; S.ui.group = ''; closeSheet(); const { v, id } = parse(); if ((v === 'event' && E(id) && !can('event.see', E(id))) || (v === 'venue' && V(id) && !can('venue.see', V(id)))) location.hash = '#/list'; rerender(); toast(`Ansicht: ${first(d.m)}`); },
     'set-filter': d => { S.ui.filter = S.ui.filter === d.f ? 'all' : d.f; history.replaceState(null, '', listHref()); rerender(); },
     'set-group': d => { S.ui.group = S.ui.group === d.g ? '' : d.g; history.replaceState(null, '', listHref()); rerender(); },
@@ -629,7 +629,7 @@ export function startApp(domain, S) {
     'new-venue': () => venueSheet(null),
     'edit-venue': d => venueSheet(V(d.v)),
     'demo-push': () => { closeSheet(); setTimeout(demoPush, 300); },
-    'logout': () => { closeSheet(); S.loggedIn = false; S.login = { step: 'email', email: '', err: '' }; location.hash = '#/login'; render(); },
+    'logout': () => { closeSheet(); if (S.auth) { S.auth.signOut().finally(() => { location.hash = '#/login'; location.reload(); }); return; } S.loggedIn = false; S.login = { step: 'email', email: '', err: '' }; location.hash = '#/login'; render(); },
     'login-back': () => { S.login = { step: 'email', email: S.login.email, err: '' }; render(); },
     'open-push': d => { hidePush(); location.hash = '#/event/' + d.e; },
     'new-event': d => eventSheet(null, d.v || ''),
@@ -725,6 +725,25 @@ export function startApp(domain, S) {
   document.addEventListener('submit', ev => {
     const f = ev.target.dataset.form; if (!f) return; ev.preventDefault();
     const fd = new FormData(ev.target);
+    if (f === 'login-email' && S.auth) {
+      if (S.login.busy) return;
+      S.login.email = String(fd.get('email') || '').trim().toLowerCase(); S.login.busy = true; render();
+      S.auth.requestCode(S.login.email).then(res => {
+        S.login.busy = false;
+        if (res.errors) S.login.err = res.errors.email; else { S.login.err = ''; S.login.step = 'code'; S.login.email = res.email; }
+        render(); setTimeout(() => (document.getElementById('lg-code') || document.getElementById('lg-mail'))?.focus(), 30);
+      });
+      return;
+    }
+    if (f === 'login-code' && S.auth) {
+      if (S.login.busy) return;
+      S.login.busy = true; render();
+      S.auth.verify(S.login.email, String(fd.get('code') || '')).then(res => {
+        if (res.errors) { S.login.busy = false; S.login.err = res.errors.code; render(); document.getElementById('lg-code')?.focus(); return; }
+        location.hash = '#/list'; location.reload();
+      });
+      return;
+    }
     if (f === 'login-email') {
       const res = session.requestCode(String(fd.get('email') || ''));
       S.login.email = String(fd.get('email') || '').trim().toLowerCase();
@@ -735,7 +754,7 @@ export function startApp(domain, S) {
       const res = session.verify(S.login.email, String(fd.get('code') || ''));
       if (res.errors) { S.login.err = res.errors.code; render(); document.getElementById('lg-code')?.focus(); return; }
       S.me = res.memberId; S.loggedIn = true; location.hash = '#/list'; render();
-      setTimeout(demoPush, 1800);
+      if (S.demo) setTimeout(demoPush, 1800);
     }
     if (f === 'group-add') {
       const gid = ev.target.dataset.g;
@@ -761,5 +780,5 @@ export function startApp(domain, S) {
 
   render();
   /* refresh: re-render unless a sheet is open (used when forecasts arrive). */
-  return { render, rerender, refresh: () => { if (!sheet) rerender(); } };
+  return { render, rerender, toast, refresh: () => { if (!sheet) rerender(); } };
 }

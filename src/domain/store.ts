@@ -3,8 +3,8 @@ import type { Answer, Blocker, FileRef, Group, HistoryEntry, Id, Member, Notice,
 
 /* ───────── Storage seam ─────────
    Reads return copies; every write is a named change. Adapters:
-   - createMemoryStore: mockup + tests
-   - Supabase (planned): each change maps to one row write
+   - createMemoryStore: demo + tests
+   - createSupabaseStore (src/backend): each change maps to one row write
      (events, options, event_guests, answers, history, blockers, members, groups,
       group_members/admins/guests, venues, venue_groups, unread).
    Answers hold only explicit choices. Verlauf and Gäste are their own records. */

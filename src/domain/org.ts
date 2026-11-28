@@ -33,8 +33,10 @@ export function createOrg({ store, access, actor }: { store: Store; access: Acce
     createGroup(name: string): Failed | { group: Group } {
       guard(access.can(actor(), 'group.create'));
       if (!(name || '').trim()) return { errors: { name: 'Name fehlt.' } };
+      // whoever creates a group is in it, so its Termine show up for them right away
       const g: Group = { id: store.nextId('g'), name: name.trim(), members: [], admins: [], guests: [] };
-      store.createGroup(g); return { group: g };
+      store.createGroup(g); store.setGroupList(g.id, 'members', actor(), true);
+      return { group: store.group(g.id)! };
     },
     /* Adds an existing person (by email) or a new one. */
     addToGroup(gid: Id, { name, email }: { name?: string; email?: string }): Failed | { member: Member } {
