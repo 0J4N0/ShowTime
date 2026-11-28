@@ -10,7 +10,7 @@ Live: https://0j4n0.github.io/ShowTime/ (deployed from `main` by `.github/workfl
 
 ```sh
 npm install
-npm run dev        # http://localhost:5173 — log in with the prefilled demo account
+npm run dev        # http://localhost:5173 (real data), http://localhost:5173/?demo (demo data)
 npm test           # domain + UI tests (Vitest, jsdom)
 npm run build      # type check + production build into dist/
 ```
@@ -42,4 +42,4 @@ supabase/migrations/  tables + access rules (mirror domain/access.ts)
 tests/          Vitest: domain.test.ts (no DOM), ui.test.ts (jsdom)
 ```
 
-Domain terms are explained in [GLOSSARY.md](GLOSSARY.md); the original idea is in [idea.md](idea.md).
+Domain terms are explained in [GLOSSARY.md](GLOSSARY.md).

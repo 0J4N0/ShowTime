@@ -2,7 +2,7 @@ import type { Store } from './store';
 import type { Blocker, Group, Id, Member, Termin, Venue } from './types';
 
 /* ───────── Access ─────────
-   Who may see and do what. Mirrors the row-level-security policies of the planned Supabase backend. */
+   Who may see and do what. The database rules in supabase/migrations mirror this. */
 export interface ActionThings {
   'event.see': Termin; 'event.create': Id | undefined; 'event.edit': Termin; 'event.answer': Termin;
   'event.files': Termin; 'event.history': Termin; 'event.guests': Termin; 'event.share': Termin;

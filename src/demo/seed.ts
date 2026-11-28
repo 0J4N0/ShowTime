@@ -1,6 +1,6 @@
 import type { Answer, HistoryEntry, Id, Status, StoreSeed, TerminRecord } from '../domain';
 
-/* Demo data for the mockup, written for 28 Nov 2026 (use fixedClock('2026-11-28')).
+/* Demo data (?demo), written for 28 Nov 2026 (use fixedClock('2026-11-28')).
    Nested shape for readability; toStoreSeed() turns it into the store's records. */
 type DemoEvent = TerminRecord & { guests: Id[]; history: HistoryEntry[] };
 type DemoState = Omit<StoreSeed, 'events' | 'history' | 'eventGuests'> & { events: DemoEvent[] };

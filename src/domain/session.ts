@@ -3,7 +3,7 @@ import type { Store } from './store';
 import type { Failed, Id } from './types';
 
 /* ───────── Session ─────────
-   Login is a command too (the UI never edits people). Real app: Supabase Auth email OTP. */
+   Demo login (any 6-digit code). The real app logs in with createAuth in src/backend/supabase.ts. */
 export function createSession({ store }: { store: Store }) {
   return {
     requestCode(email: string): Failed | { email: string } {
