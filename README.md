@@ -4,6 +4,8 @@ Plan shows for bands and ensembles: Termine with date options, Ja/Nein answers, 
 
 Current state: a working mockup with demo data in memory (nothing is saved on reload). The Supabase backend comes next.
 
+Live: https://0j4n0.github.io/ShowTime/ (deployed from `main` by `.github/workflows/pages.yml`). On iPhone, open it in Safari → Teilen → „Zum Home-Bildschirm“ to install it.
+
 ## Run it
 
 ```sh

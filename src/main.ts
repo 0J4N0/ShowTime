@@ -15,3 +15,6 @@ const domain = createDomain({
   onPlacesChange: () => app?.refresh(),
 });
 app = startApp(domain, state);
+
+/* Offline support and Home Screen install. Only in the built app, so the dev server never serves stale files. */
+if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
