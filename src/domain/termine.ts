@@ -3,13 +3,13 @@ import type { Availability, Clash } from './availability';
 import type { Org } from './org';
 import { guard, isEmail, isLateOn, liveDates, optionOf } from './rules';
 import type { Store } from './store';
-import type { Answer, ChangedField, Clock, Contact, DateOption, Errors, Failed, HistoryEntry, HistoryEvent, Id, Iso, Member, OptionChange, Termin } from './types';
+import type { Answer, ChangedField, Clock, Contact, DateOption, Place, Errors, Failed, HistoryEntry, HistoryEvent, Id, Iso, Member, OptionChange, Termin } from './types';
 
 /** What save() takes. Independent of any form. Options without id are new. */
 export interface TerminDraft {
   id?: Id; groupId: Id; title: string; pointPerson?: Id; deadline?: Iso; confirmBy?: Iso; notes?: string;
   options: { id?: Id; date: Iso; start?: string; end?: string }[];
-  venue?: { id: Id } | { new: { name: string; address?: string; contacts?: Contact[] } } | null;
+  venue?: { id: Id } | { new: { name: string; address?: string; contacts?: Contact[]; place?: Place | null } } | null;
 }
 
 /* ───────── Termine ─────────

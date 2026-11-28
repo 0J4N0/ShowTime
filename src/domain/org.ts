@@ -1,9 +1,12 @@
 import type { Access } from './access';
 import { guard, isEmail } from './rules';
 import type { Store } from './store';
-import type { Contact, Failed, Group, Id, Member, Venue } from './types';
+import type { Contact, Failed, Group, Id, Member, Place, Venue } from './types';
 
-export interface VenueDraft { id?: Id; name: string; address?: string; contacts?: Contact[]; notes?: string; groupId?: Id }
+export interface VenueDraft { id?: Id; name: string; address?: string; contacts?: Contact[]; notes?: string; groupId?: Id; place?: Place | null }
+
+/** A saved position only counts while the address text is the one it was picked for. */
+const placeFor = (address: string, place?: Place | null): Place | undefined => place && place.address.trim() === address ? { ...place, address } : undefined;
 
 /* ───────── Org ─────────
    Venues, groups and people. Same contract as Termine: { errors } for bad input, throw on no access. */
@@ -12,7 +15,8 @@ export function createOrg({ store, access, actor }: { store: Store; access: Acce
     saveVenue(f: VenueDraft): Failed | { venue: Venue } {
       if (!(f.name || '').trim()) return { errors: { name: 'Name fehlt.' } };
       const contacts = (f.contacts || []).filter(c => c.name || c.phone).map(c => ({ name: c.name || '', role: c.role || '', phone: c.phone || '' }));
-      const fields = { name: f.name.trim(), address: (f.address || '').trim(), contacts, notes: f.notes || '' };
+      const address = (f.address || '').trim().replace(/\s*\n\s*/g, ', ');
+      const fields = { name: f.name.trim(), address, contacts, notes: f.notes || '', place: placeFor(address, f.place) };
       if (!f.id) {
         guard(f.groupId && access.can(actor(), 'venue.create', f.groupId));
         const v: Venue = { id: store.nextId('v'), ...fields, groupIds: [f.groupId!] };

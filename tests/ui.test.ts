@@ -49,6 +49,20 @@ describe('UI', () => {
     click('[data-act=b-choice][data-v=no]'); click('[data-act=sheet-ok]');
     expect(text('#toast')).toBe('Blocker gespeichert, 1 Absage');
   });
+  it('picking an address suggestion saves its position', async () => {
+    state.me = 'm1'; go('#/venues'); click('[data-act=new-venue]');
+    const name = $('#v-name') as HTMLInputElement; name.focus(); set('#v-name', 'Kloster Eschwege');
+    await new Promise(r => setTimeout(r, 300)); // suggestions are debounced
+    click('#sg-v-name [data-act=pick-suggest]');
+    expect(($('#v-addr') as HTMLTextAreaElement).value).toBe('Teststraße 1, 50667 Köln');
+    expect($('#ph-v-addr')!.hidden).toBe(false);
+    set('#v-addr', 'Teststraße 1, 50667 Köln (Hinterhof)'); expect($('#ph-v-addr')!.hidden).toBe(true);
+    set('#v-addr', 'Teststraße 1, 50667 Köln'); expect($('#ph-v-addr')!.hidden).toBe(false);
+    click('[data-act=sheet-ok]');
+    expect(location.hash).toMatch(/#\/venue\/v\d+/);
+    go(location.hash);
+    expect(($('a.act-cell[href*="maps.apple.com"]') as HTMLAnchorElement).href).toContain('ll=50.94,6.96');
+  });
   it('weather arrives after rendering', async () => {
     go('#/event/e13');
     await new Promise(r => setTimeout(r, 20));

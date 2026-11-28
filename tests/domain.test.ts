@@ -225,6 +225,39 @@ describe('session', () => {
   });
 });
 
+describe('venue positions', () => {
+  const place = { lat: 51.18, lon: 10.05, address: 'Klosterstraße 1, 37269 Eschwege', street: 'Klosterstraße 1', postcode: '37269', city: 'Eschwege' };
+  it('a picked position is saved with the venue', () => {
+    const d = boot();
+    const { venue } = ok(d.org.saveVenue({ name: 'Kloster', address: place.address, place, groupId: 'g1' }));
+    expect(venue.place).toMatchObject({ lat: 51.18, lon: 10.05, city: 'Eschwege' });
+  });
+  it('editing the address by hand drops the old position', () => {
+    const d = boot();
+    const { venue } = ok(d.org.saveVenue({ name: 'Kloster', address: place.address, place, groupId: 'g1' }));
+    const edited = ok(d.org.saveVenue({ ...venue, address: 'Marktplatz 3, 37269 Eschwege' })).venue;
+    expect(edited.place).toBeUndefined();
+  });
+  it('a two-line address is stored on one line', () => {
+    const { venue } = ok(boot().org.saveVenue({ name: 'X', address: 'Klosterstraße 1\n37269 Eschwege', groupId: 'g1' }));
+    expect(venue.address).toBe('Klosterstraße 1, 37269 Eschwege');
+  });
+  it('a new venue created with a Termin keeps its position', () => {
+    const d = boot();
+    const { id } = ok(d.termine.save({ groupId: 'g1', title: 'Kloster', options: [{ date: '2027-03-01' }], venue: { new: { name: 'Kloster', address: place.address, place } } }));
+    expect(d.store.venue(d.E(id).venueId)!.place?.lat).toBe(51.18);
+  });
+  it('weather uses the saved position instead of looking the address up again', async () => {
+    let geocodes = 0, asked: unknown = null;
+    const { createPlaces } = await import('../src/domain/places');
+    const places = createPlaces({ search: async () => [], geocode: async () => { geocodes++; return { lat: 0, lon: 0 }; }, hour: async at => { asked = at; return { code: 0, temp: 1, rain: 0 }; } }, () => {});
+    const v = { id: 'v9', name: 'Kloster', address: place.address, contacts: [], notes: '', groupIds: ['g1'], place };
+    await places.prefetch([[v, { id: 'o', date: '2026-12-01', start: '20:00', end: '' }]]);
+    expect(geocodes).toBe(0);
+    expect(asked).toEqual({ lat: 51.18, lon: 10.05 });
+  });
+});
+
 describe('places', () => {
   it('forecasts load via prefetch and are then read from cache', async () => {
     const d = boot(); const slot = d.present.forecastSlot(d.E('e13'), d.opt('e13'))!;

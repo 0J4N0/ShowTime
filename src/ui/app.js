@@ -214,7 +214,7 @@ export function startApp(domain, S) {
     return list.length ? list.map(c => `<a class="cell" href="tel:${esc(c.phone.replace(/\s/g, ''))}" aria-label="${esc(c.name)} anrufen, ${esc(c.phone)}"><span class="icobox">${IC.phone}</span><span class="grow"><span style="display:block" class="trunc">${esc(c.name)}</span><span class="small muted">${esc(c.role)}</span></span><span class="linkcell num small">${esc(c.phone)}</span></a>`).join('') : '<p class="empty">Keine Kontakte</p>';
   }
   function venueCells(v, linkToVenue) {
-    const mapUrl = 'https://maps.apple.com/?q=' + encodeURIComponent(v.name + ', ' + v.address);
+    const mapUrl = v.place ? `https://maps.apple.com/?ll=${v.place.lat},${v.place.lon}&q=${encodeURIComponent(v.name)}` : 'https://maps.apple.com/?q=' + encodeURIComponent(v.name + ', ' + v.address);
     const head = `<span class="icobox">${IC.pin}</span><span class="grow"><span style="display:block">${esc(v.name)}</span><span class="small muted">${esc(v.address) || 'Keine Adresse'}</span></span>`;
     return (linkToVenue ? `<a class="cell" href="#/venue/${v.id}">${head}${IC.rowChev.replace('class="chev"', 'class="chev" style="width:9px;height:14px;color:var(--text3)"')}</a>` : `<div class="cell">${head}</div>`)
       + (v.address ? `<a class="cell act-cell" href="${mapUrl}" target="_blank" rel="noopener">In Karten öffnen</a>` : '')
@@ -444,7 +444,7 @@ export function startApp(domain, S) {
       ? { id: e.id, status: e.status, confirmedDateId: e.confirmedDateId, groupId, title: e.title, pointPerson: e.pointPerson, deadline: e.deadline, confirmBy: e.confirmBy, venueId: e.venueId, notes: e.notes,
           dates: e.dates.map(d => ({ key: d.id, id: d.id, date: d.date, start: d.start, end: d.end })) }
       : { groupId, title: '', pointPerson: S.me, deadline: '', confirmBy: '', venueId, notes: '', dates: [blankDate()] };
-    draft.nv = { name: '', address: '', contacts: [] };
+    draft.nv = { name: '', address: '', contacts: [], place: null };
     const snap = JSON.stringify(draft);
     openSheet({ title: e ? 'Termin bearbeiten' : 'Neuer Termin', ok: e ? 'Speichern' : 'Anlegen', draft, body: formBody, onOk: saveForm, dirty: s => JSON.stringify(s.draft) !== snap });
   }
@@ -469,8 +469,8 @@ export function startApp(domain, S) {
     const vopts = `<option value="">Noch offen</option>` + venues.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'de')).map(v => `<option value="${v.id}" ${v.id === f.venueId ? 'selected' : ''}>${esc(v.name)}</option>`).join('') + `<option value="__new" ${f.venueId === '__new' ? 'selected' : ''}>Neue Venue…</option>`;
     const cv = f.venueId && f.venueId !== '__new' ? V(f.venueId) : null;
     const venueBlock = f.venueId === '__new'
-      ? `<div class="field"><label for="f-nvname">Name</label><input id="f-nvname" value="${esc(f.nv.name)}" data-bind="nv.name" autocomplete="off" placeholder="z. B. Kellerbühne…" data-suggest="poi" data-name-path="nv.name" data-addr-path="nv.address" aria-autocomplete="list" aria-controls="sg-f-nvname" aria-expanded="false" ${inv(s, 'venue')}></div><div class="suggest" id="sg-f-nvname" role="listbox" aria-label="Vorschläge" hidden></div>
-         <div class="field"><label for="f-nvaddr">Adresse</label><input id="f-nvaddr" value="${esc(f.nv.address)}" data-bind="nv.address" autocomplete="off" placeholder="Straße, PLZ Ort…" data-suggest="addr" data-name-path="nv.name" data-addr-path="nv.address" aria-autocomplete="list" aria-controls="sg-f-nvaddr" aria-expanded="false"></div><div class="suggest" id="sg-f-nvaddr" role="listbox" aria-label="Vorschläge" hidden></div>
+      ? `<div class="field"><label for="f-nvname">Name</label><input id="f-nvname" value="${esc(f.nv.name)}" data-bind="nv.name" autocomplete="off" placeholder="z. B. Kellerbühne…" data-suggest="poi" data-name-path="nv.name" data-addr-path="nv.address" data-place-path="nv.place" aria-autocomplete="list" aria-controls="sg-f-nvname" aria-expanded="false" ${inv(s, 'venue')}></div><div class="suggest" id="sg-f-nvname" role="listbox" aria-label="Vorschläge" hidden></div>
+         <div class="field col"><label for="f-nvaddr">Adresse</label><textarea id="f-nvaddr" class="addr" rows="2" data-bind="nv.address" autocomplete="off" placeholder="Straße, PLZ Ort…" data-suggest="addr" data-name-path="nv.name" data-addr-path="nv.address" data-place-path="nv.place" aria-autocomplete="list" aria-controls="sg-f-nvaddr" aria-expanded="false">${esc(f.nv.address)}</textarea><p class="addr-hint" id="ph-f-nvaddr" ${placeOk(f.nv.place, f.nv.address) ? '' : 'hidden'}>${IC.pin}Position gespeichert</p></div><div class="suggest" id="sg-f-nvaddr" role="listbox" aria-label="Vorschläge" hidden></div>
          ${contactEditor(f.nv.contacts, 'nv.contacts')}`
       : cv ? `<div class="vsum">${esc(cv.address || 'Keine Adresse')}<br>${cv.contacts.length} ${cv.contacts.length === 1 ? 'Kontakt' : 'Kontakte'}</div>` : '';
     return `<div class="sec"><div class="group">${gsel}
@@ -507,6 +507,9 @@ export function startApp(domain, S) {
 
   /* ───────── Address suggestions (via places) ───────── */
   let sgTimer, sgAbort;
+  const sgItems = {};
+  /* A saved position counts while the address text is the one it was picked for (same rule as the domain). */
+  const placeOk = (place, address) => !!place && place.address.trim() === (address || '').trim();
   function hideSuggest(input) { const box = document.getElementById('sg-' + input.id); if (box) box.hidden = true; input.setAttribute('aria-expanded', 'false'); }
   function suggest(input) {
     clearTimeout(sgTimer);
@@ -519,20 +522,28 @@ export function startApp(domain, S) {
         const box = document.getElementById('sg-' + input.id);
         if (!box || document.activeElement !== input) return;
         if (!items.length) return hideSuggest(input);
-        box.innerHTML = items.map(x => `<button type="button" role="option" data-act="pick-suggest" data-input="${input.id}" data-name="${esc(x.name)}" data-addr="${esc(x.address)}">${IC.pin}${input.dataset.suggest === 'poi' && x.name ? `<span class="sn">${esc(x.name)}</span><span class="sa">${esc(x.address)}</span>` : `<span class="sn" style="font-weight:500">${esc(x.address)}</span>${x.name ? `<span class="sa">${esc(x.name)}</span>` : ''}`}</button>`).join('')
+        sgItems[input.id] = items;
+        box.innerHTML = items.map((x, i) => `<button type="button" role="option" data-act="pick-suggest" data-input="${input.id}" data-i="${i}">${IC.pin}${input.dataset.suggest === 'poi' && x.name ? `<span class="sn">${esc(x.name)}</span><span class="sa">${esc(x.address)}</span>` : `<span class="sn" style="font-weight:500">${esc(x.address)}</span>${x.name ? `<span class="sa">${esc(x.name)}</span>` : ''}`}</button>`).join('')
           + '<div class="sg-attr">Vorschläge: © OpenStreetMap-Mitwirkende</div>';
         box.hidden = false; input.setAttribute('aria-expanded', 'true');
       } catch { /* offline or aborted: just no suggestions */ }
     }, 250);
   }
   function pickSuggestion(d) {
-    const input = document.getElementById(d.input); if (!input || !sheet?.draft) return;
+    const input = document.getElementById(d.input), x = sgItems[d.input]?.[+d.i]; if (!input || !x || !sheet?.draft) return;
     const fill = (path, val) => { setPath(sheet.draft, path, val); const el = root.querySelector(`[data-bind="${path}"]`); if (el) el.value = val; };
-    if (input.dataset.suggest === 'poi' && d.name) fill(input.dataset.namePath, d.name);
-    fill(input.dataset.addrPath, d.addr);
+    if (input.dataset.suggest === 'poi' && x.name) fill(input.dataset.namePath, x.name);
+    fill(input.dataset.addrPath, x.address);
+    setPath(sheet.draft, input.dataset.placePath, x.place); // keep the map position, not just the text
+    syncPlaceHint(input.dataset.addrPath);
     hideSuggest(input);
     const addrEl = root.querySelector(`[data-bind="${input.dataset.addrPath}"]`); (addrEl || input).focus();
     if (addrEl) hideSuggest(addrEl);
+  }
+  /* Shows "Position gespeichert" only while the address still matches the picked suggestion. */
+  function syncPlaceHint(addrPath) {
+    const el = root.querySelector(`[data-bind="${addrPath}"]`); if (!el || !sheet?.draft) return;
+    const hint = root.querySelector('#ph-' + el.id); if (hint) hint.hidden = !placeOk(getPath(sheet.draft, el.dataset.placePath), el.value);
   }
   document.addEventListener('focusout', ev => { const t = ev.target; if (t.dataset && t.dataset.suggest) setTimeout(() => { if (!root.contains(document.activeElement) || !document.activeElement.closest('#sg-' + t.id)) hideSuggest(t); }, 150); });
 
@@ -552,13 +563,13 @@ export function startApp(domain, S) {
 
   /* ───────── Venue form ───────── */
   function venueSheet(v) {
-    const draft = v ? { id: v.id, name: v.name, address: v.address, contacts: v.contacts.map(c => ({ ...c })), notes: v.notes }
+    const draft = v ? { id: v.id, name: v.name, address: v.address, contacts: v.contacts.map(c => ({ ...c })), notes: v.notes, place: v.place || null }
       : { name: '', address: '', contacts: [], notes: '', groupId: (myGroups().find(g => g.id === S.ui.group) || myGroups()[0])?.id };
     const snap = JSON.stringify(draft);
     openSheet({ title: v ? 'Venue bearbeiten' : 'Neue Venue', ok: v ? 'Speichern' : 'Anlegen', draft, onOk: saveVenue, dirty: s => JSON.stringify(s.draft) !== snap, body: s => `
       <div class="sec"><div class="group">${!s.draft.id && myGroups().length > 1 ? `<div class="field"><label for="v-group">Gruppe</label><select id="v-group" data-bind="groupId">${myGroups().map(g => `<option value="${g.id}" ${g.id === s.draft.groupId ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></div>` : ''}
-        <div class="field"><label for="v-name">Name</label><input id="v-name" value="${esc(s.draft.name)}" data-bind="name" autocomplete="off" placeholder="z. B. Kellerbühne…" data-suggest="poi" data-name-path="name" data-addr-path="address" aria-autocomplete="list" aria-controls="sg-v-name" aria-expanded="false" ${inv(s, 'name')}></div><div class="suggest" id="sg-v-name" role="listbox" aria-label="Vorschläge" hidden></div>
-        <div class="field"><label for="v-addr">Adresse</label><input id="v-addr" value="${esc(s.draft.address)}" data-bind="address" autocomplete="off" placeholder="Straße, PLZ Ort…" data-suggest="addr" data-name-path="name" data-addr-path="address" aria-autocomplete="list" aria-controls="sg-v-addr" aria-expanded="false"></div><div class="suggest" id="sg-v-addr" role="listbox" aria-label="Vorschläge" hidden></div>
+        <div class="field"><label for="v-name">Name</label><input id="v-name" value="${esc(s.draft.name)}" data-bind="name" autocomplete="off" placeholder="z. B. Kellerbühne…" data-suggest="poi" data-name-path="name" data-addr-path="address" data-place-path="place" aria-autocomplete="list" aria-controls="sg-v-name" aria-expanded="false" ${inv(s, 'name')}></div><div class="suggest" id="sg-v-name" role="listbox" aria-label="Vorschläge" hidden></div>
+        <div class="field col"><label for="v-addr">Adresse</label><textarea id="v-addr" class="addr" rows="2" data-bind="address" autocomplete="off" placeholder="Straße, PLZ Ort…" data-suggest="addr" data-name-path="name" data-addr-path="address" data-place-path="place" aria-autocomplete="list" aria-controls="sg-v-addr" aria-expanded="false">${esc(s.draft.address)}</textarea><p class="addr-hint" id="ph-v-addr" ${placeOk(s.draft.place, s.draft.address) ? '' : 'hidden'}>${IC.pin}Position gespeichert</p></div><div class="suggest" id="sg-v-addr" role="listbox" aria-label="Vorschläge" hidden></div>
       </div>${errMsg(s, 'name')}</div>
       <div class="sec"><h3 class="sec-h" style="font-size:17px">Kontakte</h3><div class="group">${contactEditor(s.draft.contacts, 'contacts')}</div></div>
       <div class="sec"><h3 class="sec-h" style="font-size:17px">Infos</h3><div class="group"><div class="field col"><label for="v-notes" class="sr">Venue-Infos</label><textarea id="v-notes" data-bind="notes" placeholder="Laden, Parken, Backline…">${esc(s.draft.notes)}</textarea></div></div>
@@ -700,7 +711,7 @@ export function startApp(domain, S) {
     if (sheet.errors[t.dataset.bind]) delete sheet.errors[t.dataset.bind];
     if (sheet.kind === 'blocker' && t.dataset.bind === 'from') { const to = root.querySelector('#b-to'); if (to) { to.min = t.value; if (!sheet.draft.to || sheet.draft.to < t.value) { sheet.draft.to = t.value; to.value = t.value; } } }
   }
-  document.addEventListener('input', ev => { bindInput(ev.target); if (ev.target.dataset.suggest) suggest(ev.target); });
+  document.addEventListener('input', ev => { bindInput(ev.target); if (ev.target.dataset.suggest) suggest(ev.target); if (ev.target.dataset.suggest === 'addr') syncPlaceHint(ev.target.dataset.bind); });
   document.addEventListener('change', ev => {
     const t = ev.target;
     bindInput(t);

@@ -13,7 +13,10 @@ export interface Member {
 
 export interface Group { id: Id; name: string; members: Id[]; admins: Id[]; guests: Id[] }
 
-export interface Venue { id: Id; name: string; address: string; contacts: Contact[]; notes: string; groupIds: Id[] }
+/** Where a venue is on the map, saved when an address suggestion is picked. Only valid while the address text is unchanged. */
+export interface Place { lat: number; lon: number; address: string; street?: string; postcode?: string; city?: string }
+
+export interface Venue { id: Id; name: string; address: string; contacts: Contact[]; notes: string; groupIds: Id[]; place?: Place }
 
 /** A candidate date of a Termin. */
 export interface DateOption { id: Id; date: Iso; start: string; end: string }

@@ -48,6 +48,10 @@ export function createMemoryStore(seed: StoreSeed): Store {
   const ak = (e: Id, d: Id, m: Id) => `${e}:${d}:${m}`;
   const withGuests = (e: TerminRecord): Termin => ({ ...clone(e), guests: s.eventGuests.filter(g => g.eventId === e.id).map(g => g.memberId) });
   const find = <T extends { id: Id }>(list: T[], id: Id): T => { const x = list.find(y => y.id === id); if (!x) throw new Error(`Nicht gefunden: ${id}`); return x; };
+  /* Applies a patch; a key set to undefined removes that field. */
+  const patch = <T extends object>(target: T, p: Partial<T>) => {
+    for (const [k, v] of Object.entries(p)) { if (v === undefined) delete (target as Record<string, unknown>)[k]; else (target as Record<string, unknown>)[k] = clone(v); }
+  };
   let seq = 100;
   return {
     nextId: prefix => prefix + (seq++),
@@ -62,7 +66,7 @@ export function createMemoryStore(seed: StoreSeed): Store {
     unread: (e, m) => clone(s.unread[`${e}:${m}`] ?? null),
 
     createEvent: e => { s.events.push(clone(e)); },
-    updateEvent: (id, p) => { Object.assign(find(s.events, id), clone(p)); },
+    updateEvent: (id, p) => { patch(find(s.events, id), p); },
     addGuest: (eid, mid) => { if (!s.eventGuests.some(g => g.eventId === eid && g.memberId === mid)) s.eventGuests.push({ eventId: eid, memberId: mid }); },
     removeGuest: (eid, mid) => { s.eventGuests = s.eventGuests.filter(g => !(g.eventId === eid && g.memberId === mid)); },
     addFile: (eid, f) => { find(s.events, eid).files.push(clone(f)); },
@@ -76,11 +80,11 @@ export function createMemoryStore(seed: StoreSeed): Store {
     removeBlocker: id => { s.blockers = s.blockers.filter(b => b.id !== id); },
 
     createMember: m => { s.members.push(clone(m)); },
-    updateMember: (id, p) => { Object.assign(find(s.members, id), clone(p)); },
+    updateMember: (id, p) => { patch(find(s.members, id), p); },
     createGroup: g => { s.groups.push(clone(g)); },
     setGroupList: (gid, list, mid, on) => { const g = find(s.groups, gid); g[list] = on ? [...new Set([...g[list], mid])] : g[list].filter(x => x !== mid); },
     createVenue: v => { s.venues.push(clone(v)); },
-    updateVenue: (id, p) => { Object.assign(find(s.venues, id), clone(p)); },
+    updateVenue: (id, p) => { patch(find(s.venues, id), p); },
     shareVenue: (vid, gid) => { const v = find(s.venues, vid); if (!v.groupIds.includes(gid)) v.groupIds.push(gid); },
   };
 }
