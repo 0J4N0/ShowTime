@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boot, ok } from './helpers';
+import { createDomain, createMemoryStore, fakePlaces, fixedClock } from '../src/domain';
 
 const NO_ACCESS = 'Keine Berechtigung';
 
@@ -166,7 +167,15 @@ describe('org', () => {
   it('createGroup validates', () => {
     const d = boot();
     expect(d.org.createGroup(' ')).toEqual({ errors: { name: 'Name fehlt.' } });
-    expect(ok(d.org.createGroup('Trio')).group.name).toBe('Trio');
+    const g = ok(d.org.createGroup('Trio')).group;
+    expect(g.name).toBe('Trio');
+    expect(g.members).toEqual(['m1']); // the creator is in it
+  });
+  it('a Super-Admin sees Admin even before any group exists', () => {
+    const d = createDomain({ store: createMemoryStore({ members: [{ id: 'j', name: 'Jan', email: 'j@example.de', hue: 0, superAdmin: true }], groups: [], venues: [], blockers: [], events: [], history: [], eventGuests: [], answers: {}, unread: {} }),
+      clock: fixedClock('2026-11-28'), actor: () => 'j', places: fakePlaces });
+    expect(d.access.can('j', 'admin.view')).toBe(true);
+    expect(d.access.can('j', 'group.create')).toBe(true);
   });
 });
 

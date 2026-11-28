@@ -43,7 +43,7 @@ export function createAccess(store: Store) {
     'calendar.view': mid => member(mid),
     'blockers.see': (mid, person) => member(mid) && (mid === person || sharesGroup(mid, person)),
     'blockers.edit': (mid, b) => b.memberId === mid,
-    'admin.view': mid => adminGroups(mid).length > 0,
+    'admin.view': mid => isSuper(mid) || adminGroups(mid).length > 0,
     'group.manage': (mid, g) => isSuper(mid) || g.admins.includes(mid),
     'group.roles': mid => isSuper(mid),
     'group.create': mid => isSuper(mid),

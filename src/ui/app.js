@@ -275,7 +275,7 @@ export function startApp(domain, S) {
   const shareMsg = () => `Showtime: ${SHARE_URL}\nIn Safari öffnen → Teilen → „Zum Home-Bildschirm“, dann mit deiner E-Mail anmelden.`;
   function viewAdmin() {
     const groups = access.adminGroups(S.me), sup = access.role(S.me) === 'super';
-    if (!groups.length) return topbar('<span></span>', avatarBtn()) + `<h1 class="sr">Admin</h1><p class="empty">Nur für Admins.</p>`;
+    if (!groups.length && !sup) return topbar('<span></span>', avatarBtn()) + `<h1 class="sr">Admin</h1><p class="empty">Nur für Admins.</p>`;
     const people = store.members().filter(m => !m.removed && !m.guest), guests = store.members().filter(m => !m.removed && m.guest);
     const grow = (href, mark, name, sub) => `<a class="row" href="${href}"><span class="vmark" aria-hidden="true">${mark}</span><span class="body"><span class="t" style="display:block">${esc(name)}</span><span class="s" style="display:block">${sub}</span></span>${IC.rowChev}</a>`;
     return topbar('<span></span>', avatarBtn()) + `<h1 class="sr">Admin</h1>
