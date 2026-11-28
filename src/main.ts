@@ -1,9 +1,9 @@
 import './styles.css';
 import { createClient } from '@supabase/supabase-js';
-import { createDomain, createMemoryStore, fixedClock, livePlaces, realClock, type Store } from './domain';
+import { createDomain, createMemoryStore, fixedClock, livePlaces, realClock, type FilesAdapter, type Store } from './domain';
 import { demoSeed } from './demo/seed';
 import { startApp } from './ui/app.js';
-import { createAuth, createSupabaseStore, loadSeed } from './backend/supabase';
+import { createAuth, createSupabaseFiles, createSupabaseStore, loadSeed } from './backend/supabase';
 import { SUPABASE_KEY, SUPABASE_URL } from './config';
 
 /* Two ways to run:
@@ -12,8 +12,8 @@ import { SUPABASE_KEY, SUPABASE_URL } from './config';
 type State = { me: string; loginEmail: string; loggedIn?: boolean; auth?: ReturnType<typeof createAuth>; demo?: boolean; notice?: string };
 let app: { refresh(): void; toast(msg: string): void } | undefined;
 
-function boot(store: Store, state: State, clock = realClock()) {
-  const domain = createDomain({ store, clock, actor: () => state.me, places: livePlaces, onPlacesChange: () => app?.refresh() });
+function boot(store: Store, state: State, clock = realClock(), files?: FilesAdapter) {
+  const domain = createDomain({ store, clock, actor: () => state.me, places: livePlaces, onPlacesChange: () => app?.refresh(), files });
   app = startApp(domain, state);
   return domain;
 }
@@ -51,7 +51,7 @@ async function startReal() {
   };
   const store = createSupabaseStore(db, seed, () => { app?.toast('Nicht gespeichert, Daten werden neu geladen'); reload(); });
   Object.assign(state, { me: me.id, loginEmail: email, loggedIn: true });
-  boot(store, state);
+  boot(store, state, realClock(), createSupabaseFiles(db));
   if (me.invited) store.updateMember(me.id, { invited: false });
 
   // Changes by others arrive live; coming back to the app also reloads.

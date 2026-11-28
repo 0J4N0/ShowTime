@@ -63,6 +63,20 @@ describe('UI', () => {
     go(location.hash);
     expect(($('a.act-cell[href*="maps.apple.com"]') as HTMLAnchorElement).href).toContain('ll=50.94,6.96');
   });
+  it('uploads a PDF and opens it', async () => {
+    state.me = 'm1'; go('#/event/e1');
+    const input = $('input[data-upload]') as HTMLInputElement;
+    Object.defineProperty(input, 'files', { value: [new File(['%PDF'], 'rider.pdf', { type: 'application/pdf' })], configurable: true });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 20));
+    expect(text('#toast')).toBe('Datei hinzugefügt');
+    const opened: string[] = [];
+    window.open = (() => ({ close() {}, location: { set href(u: string) { opened.push(u); } } })) as unknown as typeof window.open;
+    const rows = [...document.querySelectorAll('[data-act=open-file]')] as HTMLElement[];
+    rows[rows.length - 1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 20));
+    expect(opened).toHaveLength(1);
+  });
   it('weather arrives after rendering', async () => {
     go('#/event/e13');
     await new Promise(r => setTimeout(r, 20));

@@ -1,4 +1,5 @@
 import type { Access } from './access';
+import { fileProblem, type FilesAdapter, type UploadFile } from './files';
 import type { Availability, Clash } from './availability';
 import type { Org } from './org';
 import { guard, isEmail, isLateOn, liveDates, optionOf } from './rules';
@@ -15,8 +16,8 @@ export interface TerminDraft {
 /* ───────── Termine ─────────
    Every change to a Termin. Commands validate input (return { errors }), throw only when Access says no,
    record the Verlauf and mark the Termin unread for the people it concerns. */
-export function createTermine({ store, access, availability, org, actor, clock }:
-  { store: Store; access: Access; availability: Availability; org: Org; actor: () => Id; clock: Clock }) {
+export function createTermine({ store, access, availability, org, actor, clock, files }:
+  { store: Store; access: Access; availability: Availability; org: Org; actor: () => Id; clock: Clock; files: FilesAdapter }) {
   const record = (eid: Id, ev: HistoryEvent): HistoryEntry => { const entry = { at: clock.now(), by: actor(), ...ev } as HistoryEntry; store.addHistory(eid, entry); return entry; };
   const notify = (e: Termin, entries: HistoryEntry[], except = actor()) => access.participants(e).forEach(m => { if (m.id !== except) store.markUnread(e.id, m.id, entries); });
   const get = (eid: Id): Termin => { const e = store.event(eid); if (!e) throw new Error('Termin nicht gefunden'); return e; };
@@ -142,9 +143,21 @@ export function createTermine({ store, access, availability, org, actor, clock }
       guard(access.can(actor(), 'event.guests', get(eid)));
       store.removeGuest(eid, mid); record(eid, { kind: 'guestRemoved', name: store.member(mid)?.name || '' });
     },
-    addFiles(eid: Id, files: { name: string; size: number }[]): void {
+    /** Uploads PDFs/images (max 20 MB each). Checks all first; uploads one after another. */
+    async addFiles(eid: Id, list: UploadFile[]): Promise<Failed | { added: number }> {
       guard(access.can(actor(), 'event.files', get(eid)));
-      files.forEach(f => { store.addFile(eid, { name: f.name, size: f.size }); record(eid, { kind: 'fileAdded', name: f.name }); });
+      const problem = list.map(fileProblem).find(Boolean);
+      if (problem) return { errors: { files: problem } };
+      for (const f of list) {
+        const path = await files.upload(eid, f);
+        store.addFile(eid, { name: f.name, size: f.size, path }); record(eid, { kind: 'fileAdded', name: f.name });
+      }
+      return { added: list.length };
+    },
+    /** A short-lived link to open file number i of a Termin, or null (e.g. demo files). */
+    async fileUrl(eid: Id, i: number): Promise<string | null> {
+      const e = get(eid); guard(access.can(actor(), 'event.files', e));
+      const f = e.files[i]; return f?.path ? files.url(f.path) : null;
     },
     history(eid: Id): HistoryEntry[] { guard(access.can(actor(), 'event.history', get(eid))); return store.history(eid); },
     /** What a new Blocker would touch: Options already answered "Ja" (need a decision) and open ones (become blocked). */

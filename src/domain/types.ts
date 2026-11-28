@@ -23,7 +23,8 @@ export interface DateOption { id: Id; date: Iso; start: string; end: string }
 
 export type Status = 'draft' | 'confirmed' | 'cancelled';
 
-export interface FileRef { name: string; size: number }
+/** An uploaded file. `path` is where the Files seam stored it (demo files have none). */
+export interface FileRef { name: string; size: number; path?: string }
 
 /** A Termin as stored (guests and Verlauf are separate records). */
 export interface TerminRecord {

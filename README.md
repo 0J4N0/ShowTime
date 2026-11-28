@@ -32,13 +32,14 @@ src/
     history.ts     Verlauf → German text
     present.ts     what screens show about a Termin
     places.ts      address suggestions + weather (Photon, Open-Meteo)
+    files.ts       files seam: PDFs/images up to 20 MB (memory adapter for demo + tests)
     dates.ts, rules.ts, index.ts (createDomain wires everything)
-  backend/supabase.ts  Supabase adapter for the store seam, and e-mail code login
+  backend/supabase.ts  Supabase adapters: store, files (private Storage bucket), e-mail code login
   config.ts     Supabase project URL + publishable key (public by design)
   demo/seed.ts  demo data (written for 28 Nov 2026)
   ui/           plain JS UI: renders the domain, turns clicks into commands
   main.ts       wiring: real app (Supabase) or demo (?demo) → domain → UI
-supabase/migrations/  tables + access rules (mirror domain/access.ts)
+supabase/migrations/  tables, access rules (mirror domain/access.ts), file bucket, keep-alive
 tests/          Vitest: domain.test.ts (no DOM), ui.test.ts (jsdom)
 ```
 

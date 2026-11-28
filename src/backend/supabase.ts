@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createMemoryStore, type Store } from '../domain';
-import type { Answer, Blocker, Failed, Group, HistoryEntry, Id, Member, Notice, StoredHistory, StoreSeed, TerminRecord, Venue } from '../domain';
+import type { Answer, Blocker, Failed, FilesAdapter, Group, HistoryEntry, Id, Member, Notice, StoredHistory, StoreSeed, TerminRecord, Venue } from '../domain';
 
 /* ───────── Supabase adapter for the Storage seam ─────────
    Everything the person may see is loaded into a memory store, so the app keeps reading synchronously.
@@ -115,6 +115,24 @@ export function createSupabaseStore(db: SupabaseClient, seed: StoreSeed, onError
     },
     updateVenue: (i, p) => { mem.updateVenue(i, p); const row = venueRow(mem.venue(i)!); send(() => db.from('venues').update(row).eq('id', i)); },
     shareVenue: (v, g) => { mem.shareVenue(v, g); send(() => db.from('venue_groups').upsert({ venue_id: v, group_id: g }, { ignoreDuplicates: true })); },
+  };
+}
+
+/* ───────── Files: private Storage bucket, one folder per Termin; opened through links valid for one hour ───────── */
+export function createSupabaseFiles(db: SupabaseClient): FilesAdapter {
+  const bucket = () => db.storage.from('files');
+  return {
+    async upload(eid, f) {
+      const ext = (/\.[a-z0-9]{1,5}$/i.exec(f.name)?.[0] || '').toLowerCase();
+      const path = `${eid}/${crypto.randomUUID()}${ext}`;
+      const { error } = await bucket().upload(path, f as unknown as Blob, { contentType: f.type || undefined });
+      if (error) throw error;
+      return path;
+    },
+    async url(path) {
+      const { data, error } = await bucket().createSignedUrl(path, 3600);
+      return error ? null : data.signedUrl;
+    },
   };
 }
 
