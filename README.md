@@ -21,9 +21,10 @@ Demo logins at `?demo` (any 6-digit code works): `lena@example.de` (Super-Admin)
 
 - Push: a database trigger on `unread` calls the `push` function, which sends Web Push to the person's devices.
 - Reminders: a daily cron job calls `remind`; people who still have to answer get a push one day before the deadline.
+- File cleanup: a nightly cron job calls `cleanup`, which deletes the files of confirmed shows 7 days after the show.
 - Calendar: each person gets a secret `webcal://` link to the `calendar` function (confirmed Termine only, no blockers).
 - Secrets (VAPID private key, function secret) live only in Supabase. Deploy functions with
-  `npx supabase@3.1.0 functions deploy push remind calendar --remote=<project ref> --no-verify-jwt --use-api`.
+  `npx supabase@3.1.0 functions deploy push remind calendar cleanup --remote=<project ref> --no-verify-jwt --use-api`.
 
 ## Structure
 
@@ -49,7 +50,7 @@ src/
   ui/           plain JS UI: renders the domain, turns clicks into commands
   main.ts       wiring: real app (Supabase) or demo (?demo) → domain → UI
 supabase/migrations/  tables, access rules (mirror domain/access.ts), file bucket, keep-alive, push + reminders
-supabase/functions/   Edge Functions: push (on new unread), remind (daily 8:00 UTC), calendar (webcal feed)
+supabase/functions/   Edge Functions: push (on new unread), remind (daily 8:00 UTC), cleanup (nightly), calendar (webcal feed)
 tests/          Vitest: domain.test.ts (no DOM), ui.test.ts (jsdom)
 ```
 

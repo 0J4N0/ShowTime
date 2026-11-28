@@ -166,7 +166,7 @@ export function startApp(domain, S) {
       (v && v.contacts.length ? `<section class="sec"><h2 class="sec-h">Kontakte</h2><div class="group">${contactCells(v.contacts)}</div></section>` : '') +
       (e.notes ? `<section class="sec"><h2 class="sec-h">Notizen</h2><div class="group"><div class="notes">${esc(e.notes)}</div></div></section>` : '') +
       (can('event.files', e) ? `<section class="sec"><h2 class="sec-h">Dateien</h2><div class="group">${files}
-        <label class="add" style="cursor:pointer"><input type="file" class="sr" accept="application/pdf,image/*" multiple data-upload="${e.id}">${IC.upload}<span>${S.uploading === e.id ? 'Wird hochgeladen…' : 'PDF oder Bild hinzufügen'}</span></label></div></section>` : '') +
+        <label class="add" style="cursor:pointer"><input type="file" class="sr" accept="application/pdf,image/*" multiple data-upload="${e.id}">${IC.upload}<span>${S.uploading === e.id ? 'Wird hochgeladen…' : 'PDF oder Bild hinzufügen'}</span></label></div><p class="hint">Dateien werden 7 Tage nach dem Auftritt automatisch gelöscht.</p></section>` : '') +
       (can('event.history', e) ? `<section class="sec"><div class="group"><details class="plain hist"><summary><span style="font-weight:600">Verlauf</span>&nbsp;<span class="muted num">${hist.length}</span>${IC.chevR.replace('<svg', '<svg class="chev"')}</summary><ul>${hist}</ul></details></div></section>` : '') +
       (edit ? `<section class="sec"><div class="group">
         ${present.phase(e) === 'confirmed' ? `<button class="cell act-cell" data-act="to-draft" data-e="${e.id}">Zurück zu Entwurf</button>` : ''}
