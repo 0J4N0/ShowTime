@@ -160,3 +160,47 @@ export function createAuth(db: SupabaseClient) {
   };
 }
 export type Auth = ReturnType<typeof createAuth>;
+
+/* ───────── Push notifications and calendar subscription ───────── */
+export type PushState = 'on' | 'off' | 'denied' | 'install' | 'unsupported';
+
+export function createDevice(db: SupabaseClient, memberId: Id, vapidKey: string, supabaseUrl: string) {
+  const key = (b64: string) => { const s = atob((b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, c => c.charCodeAt(0)); };
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+  const ios = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const registration = async () => ('serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : undefined) || null;
+  const save = (sub: PushSubscription) => {
+    const j = sub.toJSON();
+    return db.from('push_subscriptions').upsert({ endpoint: sub.endpoint, member_id: memberId, p256dh: j.keys!.p256dh, auth: j.keys!.auth });
+  };
+  return {
+    async pushState(): Promise<PushState> {
+      if (!('PushManager' in window) || !('Notification' in window)) return ios() && !standalone() ? 'install' : 'unsupported';
+      if (Notification.permission === 'denied') return 'denied';
+      const reg = await registration(); if (!reg) return 'unsupported';
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) await save(sub); // keeps the server's copy current
+      return sub ? 'on' : 'off';
+    },
+    /** Must be called from a tap (the browser asks for permission). */
+    async enablePush(): Promise<PushState> {
+      if (await Notification.requestPermission() !== 'granted') return 'denied';
+      const reg = await registration(); if (!reg) return 'unsupported';
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key(vapidKey) });
+      const { error } = await save(sub); if (error) throw error;
+      return 'on';
+    },
+    async disablePush(): Promise<PushState> {
+      const sub = await (await registration())?.pushManager.getSubscription();
+      if (sub) { await db.from('push_subscriptions').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+      return 'off';
+    },
+    /** Personal calendar link (webcal:// opens the iPhone Calendar's subscribe dialog). */
+    async calendarUrl(): Promise<{ webcal: string; https: string }> {
+      const { data, error } = await db.rpc('my_calendar_token'); if (error) throw error;
+      const https = `${supabaseUrl}/functions/v1/calendar?t=${data}`;
+      return { https, webcal: https.replace(/^https:/, 'webcal:') };
+    },
+  };
+}
+export type Device = ReturnType<typeof createDevice>;

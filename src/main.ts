@@ -3,13 +3,13 @@ import { createClient } from '@supabase/supabase-js';
 import { createDomain, createMemoryStore, fixedClock, livePlaces, realClock, type FilesAdapter, type Store } from './domain';
 import { demoSeed } from './demo/seed';
 import { startApp } from './ui/app.js';
-import { createAuth, createSupabaseFiles, createSupabaseStore, loadSeed } from './backend/supabase';
-import { SUPABASE_KEY, SUPABASE_URL } from './config';
+import { createAuth, createDevice, createSupabaseFiles, createSupabaseStore, loadSeed } from './backend/supabase';
+import { SUPABASE_KEY, SUPABASE_URL, VAPID_PUBLIC_KEY } from './config';
 
 /* Two ways to run:
    - real app (default): Supabase login and data
    - demo (?demo): in-memory demo data pinned to the day it was written for, any code logs in */
-type State = { me: string; loginEmail: string; loggedIn?: boolean; auth?: ReturnType<typeof createAuth>; demo?: boolean; notice?: string };
+type State = { me: string; loginEmail: string; loggedIn?: boolean; auth?: ReturnType<typeof createAuth>; device?: ReturnType<typeof createDevice>; demo?: boolean; notice?: string };
 let app: { refresh(): void; toast(msg: string): void } | undefined;
 
 function boot(store: Store, state: State, clock = realClock(), files?: FilesAdapter) {
@@ -50,7 +50,7 @@ async function startReal() {
     try { await store.idle(); store.replace(await loadSeed(db)); app?.refresh(); } catch { /* next change or focus tries again */ } finally { reloading = false; }
   };
   const store = createSupabaseStore(db, seed, () => { app?.toast('Nicht gespeichert, Daten werden neu geladen'); reload(); });
-  Object.assign(state, { me: me.id, loginEmail: email, loggedIn: true });
+  Object.assign(state, { me: me.id, loginEmail: email, loggedIn: true, device: createDevice(db, me.id, VAPID_PUBLIC_KEY, SUPABASE_URL) });
   boot(store, state, realClock(), createSupabaseFiles(db));
   if (me.invited) store.updateMember(me.id, { invited: false });
 
