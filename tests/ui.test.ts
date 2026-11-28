@@ -5,7 +5,7 @@ import { demoSeed } from '../src/demo/seed';
 import { startApp } from '../src/ui/app.js';
 
 /* Boots the real UI in jsdom on the demo data and clicks through it. */
-const state: { me: string; loginEmail: string; loggedIn?: boolean; demo?: boolean } = { me: 'm1', loginEmail: 'lena@example.de', demo: true };
+const state: { me: string; loginEmail: string; loggedIn?: boolean; demo?: boolean; device?: unknown } = { me: 'm1', loginEmail: 'lena@example.de', demo: true };
 const errors: string[] = [];
 const $ = (sel: string) => document.querySelector(sel) as HTMLElement | null;
 const text = (sel: string) => $(sel)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
@@ -76,6 +76,26 @@ describe('UI', () => {
     rows[rows.length - 1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await new Promise(r => setTimeout(r, 20));
     expect(opened).toHaveLength(1);
+  });
+  it('turns notifications on and copies the calendar link (real app)', async () => {
+    let on = false; const copied: string[] = [];
+    state.device = {
+      pushState: async () => on ? 'on' : 'off', enablePush: async () => { on = true; return 'on'; }, disablePush: async () => { on = false; return 'off'; },
+      calendarUrl: async () => ({ https: 'https://x.test/cal?t=abc', webcal: 'webcal://x.test/cal?t=abc' }),
+    };
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t: string) => { copied.push(t); } }, configurable: true });
+    go('#/list'); click('[data-act=viewas]');
+    await new Promise(r => setTimeout(r, 10));
+    click('[data-act=push-on]');
+    await new Promise(r => setTimeout(r, 10));
+    expect(on).toBe(true);
+    expect($('[data-act=push-off]')).not.toBeNull();
+    click('.sheet-h [data-act=sheet-close]');
+    go('#/calendar'); click('[data-act=cal-sync]'); click('[data-act=cal-copy]');
+    await new Promise(r => setTimeout(r, 10));
+    expect(copied).toEqual(['https://x.test/cal?t=abc']);
+    click('.sheet-h [data-act=sheet-close]');
+    delete state.device;
   });
   it('weather arrives after rendering', async () => {
     go('#/event/e13');

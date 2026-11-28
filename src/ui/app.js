@@ -3,6 +3,7 @@
    It never writes data itself; it reads through the domain and calls termine / org / session. */
 import { liveDates, sortDate, LBL, addDays } from '../domain';
 import { IC } from './icons';
+import { APP_URL } from '../config';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const city = addr => (addr || '').split(',').pop().replace(/\d{5}/, '').trim();
@@ -247,7 +248,7 @@ export function startApp(domain, S) {
       ${past.length ? `<section class="sec"><h2 class="sec-h">Vergangen</h2><div class="group">${past.map(row).join('')}</div></section>` : ''}`;
   }
 
-  const SHARE_URL = 'https://showtime.example.app';
+  const SHARE_URL = APP_URL;
   /* .ics export: iPhone offers "Zum Kalender hinzufügen" when opening the file. Times are local (floating). */
   function icsLines(e) {
     const d = liveDates(e)[0], v = V(e.venueId);
@@ -262,7 +263,7 @@ export function startApp(domain, S) {
     return ['BEGIN:VEVENT',
       `UID:${e.id}@showtime`, 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', start, end,
       'SUMMARY:' + icsEsc(e.title), v ? 'LOCATION:' + icsEsc([v.name, v.address].filter(Boolean).join(', ')) : '',
-      e.notes ? 'DESCRIPTION:' + icsEsc(e.notes) : '', `URL:${SHARE_URL}/e/${e.id}`, 'END:VEVENT'].filter(Boolean);
+      e.notes ? 'DESCRIPTION:' + icsEsc(e.notes) : '', `URL:${SHARE_URL}#/event/${e.id}`, 'END:VEVENT'].filter(Boolean);
   }
   function exportIcs(e, list) {
     const evs = list || [e];
@@ -272,6 +273,13 @@ export function startApp(domain, S) {
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
     toast(list ? `${evs.length} Termine exportiert` : 'Kalendereintrag erstellt');
   }
+  const PUSH_TEXT = {
+    on: 'Du bekommst eine Mitteilung bei neuen Terminen, Änderungen und einen Tag vor Antwortfristen.',
+    off: 'Lass dich bei neuen Terminen, Änderungen und vor Antwortfristen benachrichtigen.',
+    denied: 'Mitteilungen sind blockiert. Erlaube sie in den iPhone-Einstellungen → Mitteilungen → Showtime.',
+    install: 'Auf dem iPhone gehen Mitteilungen nur in der App vom Home-Bildschirm: In Safari Teilen → „Zum Home-Bildschirm“, dann von dort öffnen.',
+    unsupported: 'Dieser Browser unterstützt keine Mitteilungen.',
+  };
   const shareMsg = () => `Showtime: ${SHARE_URL}\nIn Safari öffnen → Teilen → „Zum Home-Bildschirm“, dann mit deiner E-Mail anmelden.`;
   function viewAdmin() {
     const groups = access.adminGroups(S.me), sup = access.role(S.me) === 'super';
@@ -618,7 +626,12 @@ export function startApp(domain, S) {
 
   /* ───────── Actions ───────── */
   const ACT = {
-    'viewas': () => openSheet({ title: me().name, body: () => `<div class="sec"><h3 class="sec-h" style="font-size:17px">Darstellung</h3><div class="seg theme" role="group" aria-label="Darstellung">${[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button data-act="set-theme" data-t="${k}" aria-pressed="${S.theme === k}">${l}</button>`).join('')}</div></div>
+    'viewas': () => { if (S.device) S.device.pushState().then(p => { S.push = p; if (sheet) renderSheet(); }).catch(() => {}); ACT['profile'](); },
+    'push-on': () => { S.device.enablePush().then(p => { S.push = p; toast(p === 'on' ? 'Mitteilungen sind an' : 'Mitteilungen sind nicht erlaubt'); }).catch(() => toast('Mitteilungen konnten nicht eingeschaltet werden')).finally(() => sheet && renderSheet()); },
+    'push-off': () => { S.device.disablePush().then(p => { S.push = p; toast('Mitteilungen sind aus'); }).catch(() => {}).finally(() => sheet && renderSheet()); },
+    'profile': () => openSheet({ title: me().name, body: () => `<div class="sec"><h3 class="sec-h" style="font-size:17px">Darstellung</h3><div class="seg theme" role="group" aria-label="Darstellung">${[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button data-act="set-theme" data-t="${k}" aria-pressed="${S.theme === k}">${l}</button>`).join('')}</div></div>
+        ${S.device ? `<div class="sec"><h3 class="sec-h" style="font-size:17px">Mitteilungen</h3><div class="group"><div class="notes">${esc(PUSH_TEXT[S.push || 'off'])}</div></div>
+          ${S.push === 'on' ? '<button class="btn tinted block" data-act="push-off">Mitteilungen ausschalten</button>' : S.push === 'off' ? '<button class="btn primary block" data-act="push-on">Mitteilungen einschalten</button>' : ''}</div>` : ''}
         ${S.demo ? `<div class="sec"><h3 class="sec-h" style="font-size:17px">Ansicht als… <span class="aside">nur in der Demo</span></h3><div class="group">${store.members().filter(m => !m.removed).map(m => `<button class="cell pick" data-act="pick-user" data-m="${m.id}" aria-pressed="${m.id === S.me}">${avatar(m.id, 32)}<span class="grow">${esc(m.name)} ${m.superAdmin ? '<span class="badge acc">Super-Admin</span>' : m.guest ? '<span class="badge">Gast</span>' : store.groups().filter(g => g.admins.includes(m.id)).map(g => `<span class="badge">Admin ${esc(g.name)}</span>`).join(' ')}</span>${m.id === S.me ? `<span style="color:var(--accent)" aria-hidden="true">✓</span>` : ''}</button>`).join('')}</div></div>` : ''}
         <div class="sec"><div class="group">${S.demo ? '<button class="cell act-cell" data-act="demo-push">Push-Mitteilung simulieren</button>' : ''}<button class="cell act-cell danger" data-act="logout">Abmelden</button></div></div>` }),
     'pick-user': d => { S.me = d.m; S.ui.group = ''; closeSheet(); const { v, id } = parse(); if ((v === 'event' && E(id) && !can('event.see', E(id))) || (v === 'venue' && V(id) && !can('venue.see', V(id)))) location.hash = '#/list'; rerender(); toast(`Ansicht: ${first(d.m)}`); },
@@ -669,7 +682,7 @@ export function startApp(domain, S) {
       confirmAlert(`Auf ${medDate(dt.date)} wechseln?`, present.summary(availability.counts(e, dt)), 'Wechseln', () => { run(() => termine.move(e.id, dt.id)); rerender(); toast('Termin verschoben'); });
     },
     'share-event': async d => {
-      const e = E(d.e), url = `${SHARE_URL}/e/${e.id}`, when = liveDates(e).map(x => shortDate(x.date)).join(' / ');
+      const e = E(d.e), url = `${SHARE_URL}#/event/${e.id}`, when = liveDates(e).map(x => shortDate(x.date)).join(' / ');
       const text = `${e.title} (${when})`;
       if (navigator.share) { try { await navigator.share({ title: e.title, text, url }); } catch {} }
       else { try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Link kopiert'); } catch { toast(url); } }
@@ -681,9 +694,17 @@ export function startApp(domain, S) {
     'cal-sync': () => {
       const confirmed = visibleEvents().filter(e => present.phase(e) === 'confirmed');
       openSheet({ title: 'iPhone-Kalender', body: () => `<div class="sec"><div class="group"><div class="notes">Bestätigte Termine deiner Gruppen erscheinen in deinem Kalender und bleiben aktuell. Blocker werden nicht übertragen.</div></div></div>
-        <div class="sec"><button class="btn primary block" data-act="cal-subscribe">${IC.sync}Abonnieren</button><button class="btn tinted block" style="margin-top:8px" data-act="cal-export">${IC.cal}Einmalig exportieren (${confirmed.length})</button></div>` });
+        <div class="sec"><button class="btn primary block" data-act="cal-subscribe">${IC.sync}Abonnieren</button><button class="btn tinted block" style="margin-top:8px" data-act="cal-export">${IC.cal}Einmalig exportieren (${confirmed.length})</button>${S.device ? '<button class="btn tinted block" style="margin-top:8px" data-act="cal-copy">Link kopieren (für andere Kalender)</button>' : ''}</div>
+        <div class="sec"><p class="hint">Der Link ist persönlich. Teile ihn nicht, sonst sieht jemand anderes deine Termine.</p></div>` });
     },
-    'cal-subscribe': () => { closeSheet(); toast('Echte App: öffnet den iPhone-Kalender'); },
+    'cal-subscribe': () => {
+      if (!S.device) { closeSheet(); toast('In der Demo nicht verfügbar'); return; }
+      S.device.calendarUrl().then(u => { closeSheet(); location.href = u.webcal; }).catch(() => toast('Kalender-Link konnte nicht erstellt werden'));
+    },
+    'cal-copy': () => {
+      if (!S.device) { toast('In der Demo nicht verfügbar'); return; }
+      S.device.calendarUrl().then(u => navigator.clipboard.writeText(u.https)).then(() => toast('Kalender-Link kopiert')).catch(() => toast('Kopieren hat nicht geklappt'));
+    },
     'cal-export': () => { closeSheet(); exportIcs(null, visibleEvents().filter(e => present.phase(e) === 'confirmed')); },
     'cal-who': d => { S.ui.calWho = d.w; rerender(); },
     'export-ics': d => exportIcs(E(d.e)),

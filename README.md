@@ -17,6 +17,14 @@ npm run build      # type check + production build into dist/
 
 Demo logins at `?demo` (any 6-digit code works): `lena@example.de` (Super-Admin), `max@example.de` (Admin Band), `mia@example.de` (Admin Duo), `kai@example.de` (Gast).
 
+## Server parts
+
+- Push: a database trigger on `unread` calls the `push` function, which sends Web Push to the person's devices.
+- Reminders: a daily cron job calls `remind`; people who still have to answer get a push one day before the deadline.
+- Calendar: each person gets a secret `webcal://` link to the `calendar` function (confirmed Termine only, no blockers).
+- Secrets (VAPID private key, function secret) live only in Supabase. Deploy functions with
+  `npx supabase@3.1.0 functions deploy push remind calendar --remote=<project ref> --no-verify-jwt --use-api`.
+
 ## Structure
 
 ```
@@ -34,12 +42,14 @@ src/
     places.ts      address suggestions + weather (Photon, Open-Meteo)
     files.ts       files seam: PDFs/images up to 20 MB (memory adapter for demo + tests)
     dates.ts, rules.ts, index.ts (createDomain wires everything)
-  backend/supabase.ts  Supabase adapters: store, files (private Storage bucket), e-mail code login
+  backend/supabase.ts  Supabase adapters: store, files (private Storage bucket), e-mail code login,
+                       push subscription + calendar link (createDevice)
   config.ts     Supabase project URL + publishable key (public by design)
   demo/seed.ts  demo data (written for 28 Nov 2026)
   ui/           plain JS UI: renders the domain, turns clicks into commands
   main.ts       wiring: real app (Supabase) or demo (?demo) → domain → UI
-supabase/migrations/  tables, access rules (mirror domain/access.ts), file bucket, keep-alive
+supabase/migrations/  tables, access rules (mirror domain/access.ts), file bucket, keep-alive, push + reminders
+supabase/functions/   Edge Functions: push (on new unread), remind (daily 8:00 UTC), calendar (webcal feed)
 tests/          Vitest: domain.test.ts (no DOM), ui.test.ts (jsdom)
 ```
 
