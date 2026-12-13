@@ -232,7 +232,7 @@ export function startApp(domain, S) {
   function venueCells(v, linkToVenue) {
     const mapUrl = v.place ? `https://maps.apple.com/?ll=${v.place.lat},${v.place.lon}&q=${encodeURIComponent(v.name)}` : 'https://maps.apple.com/?q=' + encodeURIComponent(v.name + ', ' + v.address);
     const head = `<span class="icobox">${IC.pin}</span><span class="grow"><span style="display:block">${esc(v.name)}</span><span class="small muted">${esc(v.address) || 'Keine Adresse'}</span></span>`;
-    return (linkToVenue ? `<a class="cell" href="#/venue/${v.id}">${head}${IC.rowChev.replace('class="chev"', 'class="chev" style="width:9px;height:14px;color:var(--text3)"')}</a>` : `<div class="cell">${head}</div>`)
+    return (linkToVenue ? `<a class="cell" href="#/venue/${v.id}">${head}${IC.rowChev}</a>` : `<div class="cell">${head}</div>`)
       + (v.address ? `<a class="cell act-cell" href="${mapUrl}" target="_blank" rel="noopener">In Karten öffnen</a>` : '')
       + (linkToVenue && v.notes ? `<div class="notes small muted">${esc(v.notes)}</div>` : '');
   }
@@ -244,15 +244,15 @@ export function startApp(domain, S) {
   function viewShow() {
     const gs = myGroups(), upcoming = visibleEvents().filter(present.isUpcoming);
     const drow = d => { const n = upcoming.filter(e => e.details.includes(d.id)).length;
-      return `<button class="cell pick" data-act="edit-detail" data-d="${d.id}"><span class="grow">${esc(d.name)}</span><span class="small muted num">${n ? `${n} ${n === 1 ? 'Termin' : 'Termine'}` : ''}</span>${IC.rowChev}</button>`; };
+      return `<button class="cell pick" data-act="edit-detail" data-d="${d.id}"><span class="grow trunc">${esc(d.name)}</span>${n ? `<span class="small muted num nowrap">${n} ${n === 1 ? 'Termin' : 'Termine'}</span>` : ''}${IC.rowChev}</button>`; };
     const sec = g => {
       const all = access.detailsFor(g.id, { includeArchived: true }), live = all.filter(d => !d.archived), arch = all.filter(d => d.archived);
       return `<section class="sec"><h2 class="sec-h">${gs.length > 1 ? esc(g.name) : 'Show-Details'}</h2><div class="group">${live.map(drow).join('')}
           <button class="add" data-act="new-detail" data-g="${g.id}">${IC.plus}<span>Show-Detail hinzufügen</span></button></div>
-        ${arch.length ? `<div class="group" style="margin-top:12px"><details class="plain"><summary><span style="font-weight:600">Archiviert</span>&nbsp;<span class="muted num">${arch.length}</span>${IC.chevR.replace('<svg', '<svg class="chev"')}</summary><div class="group" style="border-radius:0">${arch.map(d => `<div class="cell"><span class="grow muted">${esc(d.name)}</span><button class="linkcell small" data-act="restore-detail" data-d="${d.id}">Wiederherstellen</button></div>`).join('')}</div></details></div>` : ''}</section>`;
+        ${arch.length ? `<div class="group" style="margin-top:12px"><details class="plain"><summary><span style="font-weight:600">Archiviert</span>&nbsp;<span class="muted num">${arch.length}</span>${IC.chevR.replace('<svg', '<svg class="chev"')}</summary><div class="group" style="border-radius:0">${arch.map(d => `<div class="cell"><span class="grow trunc muted">${esc(d.name)}</span><button class="linkcell small restore" data-act="restore-detail" data-d="${d.id}">Wiederherstellen</button></div>`).join('')}</div></details></div>` : ''}</section>`;
     };
     return topbar('<span></span>', avatarBtn()) + `<h1 class="sr">Show-Details</h1>${venuesSwitch('show')}
-      <p class="hint" style="margin:0 20px 14px">Was für einen Termin verkauft wurde, z. B. „Feuershow“, „LED“, „Keine Luftakrobatik“ oder „45 Minuten“.</p>${gs.map(sec).join('')}`;
+      <p class="hint" style="margin:-14px 20px 16px">Was für einen Termin verkauft wurde, z. B. „Feuershow“, „LED“, „Keine Luftakrobatik“ oder „45 Minuten“.</p>${gs.map(sec).join('')}`;
   }
   function viewVenues() {
     if (S.ui.venuesTab === 'show' && can('detail.manage')) return viewShow();

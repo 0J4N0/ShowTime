@@ -1,9 +1,9 @@
 /* ───────── Icons ───────── */
-const svg = (p: string, vb = '0 0 24 24') => `<svg viewBox="${vb}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const svg = (p: string, vb = '0 0 24 24') => `<svg viewBox="${vb}" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 export const IC = {
   chevL: svg('<path d="M15 5l-7 7 7 7"/>'),
   chevR: svg('<path d="M9 5l7 7-7 7"/>'),
-  rowChev: `<svg class="chev" viewBox="0 0 9 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5L7 7l-5.5 5.5"/></svg>`,
+  rowChev: `<svg class="chev" viewBox="0 0 9 14" width="9" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5L7 7l-5.5 5.5"/></svg>`,
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
   plusC: svg('<circle cx="12" cy="12" r="9.5" fill="currentColor" stroke="none"/><path d="M12 8v8M8 12h8" stroke="var(--cell)"/>'),
   minusC: svg('<circle cx="12" cy="12" r="9.5" fill="currentColor" stroke="none"/><path d="M8 12h8" stroke="#fff"/>'),

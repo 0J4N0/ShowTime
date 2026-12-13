@@ -147,6 +147,9 @@ describe('UI', () => {
   it('manages Show-Details in the Venues tab; guests only see Venues', () => {
     state.me = 'm5'; go('#/venues'); click('[data-act=venues-tab][data-t=show]');
     expect([...document.querySelectorAll('main .sec-h')].map(h => h.textContent)).toEqual(['Band', 'Duo']);
+    // one line per Show-Detail; every icon has an intrinsic size so it can't fill the row
+    for (const r of document.querySelectorAll('[data-act=edit-detail]')) expect(r.querySelector('.grow.trunc')).not.toBeNull();
+    for (const svg of document.querySelectorAll('main svg')) expect([svg.getAttribute('width'), svg.getAttribute('height')].every(v => Number(v) > 0)).toBe(true);
     click('[data-act=new-detail][data-g=g2]'); set('#sd-name', 'LED'); click('[data-act=sheet-ok]');
     expect(text('#toast')).toBe('„LED“ angelegt');
     click('[data-act=new-detail][data-g=g2]'); set('#sd-name', 'led'); click('[data-act=sheet-ok]');
@@ -172,5 +175,12 @@ describe('UI', () => {
     go('#/event/e4');
     expect(/Dateien|Verlauf|Gast einladen|Bearbeiten/.test($('main')!.textContent!)).toBe(false);
     expect(errors).toEqual([]);
+  });
+});
+
+describe('icons', () => {
+  it('every icon has an intrinsic size, so an unstyled container cannot blow it up', async () => {
+    const { IC } = await import('../src/ui/icons');
+    for (const [k, v] of Object.entries(IC)) expect(/^<svg[^>]* width="\d+" height="\d+"/.test(v as string), k).toBe(true);
   });
 });
