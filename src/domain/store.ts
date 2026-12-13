@@ -1,12 +1,12 @@
 import { clone } from './rules';
-import type { Answer, Blocker, FileRef, Group, HistoryEntry, Id, Member, Notice, StoredHistory, StoreSeed, Termin, TerminRecord, Venue } from './types';
+import type { Answer, Blocker, FileRef, Group, HistoryEntry, Id, Member, Notice, ShowDetail, StoredHistory, StoreSeed, Termin, TerminRecord, Venue } from './types';
 
 /* ───────── Storage seam ─────────
    Reads return copies; every write is a named change. Adapters:
    - createMemoryStore: demo + tests
    - createSupabaseStore (src/backend): each change maps to one row write
      (events, options, event_guests, answers, history, blockers, members, groups,
-      group_members/admins/guests, venues, venue_groups, unread).
+      group_members/admins/guests, venues, venue_groups, show_details, unread).
    Answers hold only explicit choices. Verlauf and Gäste are their own records. */
 export interface Store {
   nextId(prefix: string): Id;
@@ -14,6 +14,7 @@ export interface Store {
   members(): Member[]; member(id: Id): Member | null;
   groups(): Group[]; group(id: Id): Group | null;
   venues(): Venue[]; venue(id: Id): Venue | null;
+  details(): ShowDetail[]; detail(id: Id): ShowDetail | null;
   events(): Termin[]; event(id: Id): Termin | null;
   blockers(): Blocker[];
   history(eventId: Id): HistoryEntry[];
@@ -41,10 +42,14 @@ export interface Store {
   createVenue(v: Venue): void;
   updateVenue(id: Id, patch: Partial<Venue>): void;
   shareVenue(venueId: Id, groupId: Id): void;
+  createDetail(d: ShowDetail): void;
+  updateDetail(id: Id, patch: Partial<ShowDetail>): void;
 }
 
 export function createMemoryStore(seed: StoreSeed): Store {
-  const s = clone(seed);
+  const s = clone(seed) as StoreSeed & { details: ShowDetail[] };
+  s.details ||= []; // older seeds have no Show-Details yet
+  s.events.forEach(e => { e.details ||= []; });
   const ak = (e: Id, d: Id, m: Id) => `${e}:${d}:${m}`;
   const withGuests = (e: TerminRecord): Termin => ({ ...clone(e), guests: s.eventGuests.filter(g => g.eventId === e.id).map(g => g.memberId) });
   const find = <T extends { id: Id }>(list: T[], id: Id): T => { const x = list.find(y => y.id === id); if (!x) throw new Error(`Nicht gefunden: ${id}`); return x; };
@@ -58,6 +63,7 @@ export function createMemoryStore(seed: StoreSeed): Store {
     members: () => clone(s.members), member: id => clone(s.members.find(x => x.id === id) ?? null),
     groups: () => clone(s.groups), group: id => clone(s.groups.find(x => x.id === id) ?? null),
     venues: () => clone(s.venues), venue: id => clone(s.venues.find(x => x.id === id) ?? null),
+    details: () => clone(s.details), detail: id => clone(s.details.find(x => x.id === id) ?? null),
     events: () => s.events.map(withGuests),
     event: id => { const e = s.events.find(x => x.id === id); return e ? withGuests(e) : null; },
     blockers: () => clone(s.blockers),
@@ -65,7 +71,7 @@ export function createMemoryStore(seed: StoreSeed): Store {
     answer: (e, d, m) => s.answers[ak(e, d, m)] || null,
     unread: (e, m) => clone(s.unread[`${e}:${m}`] ?? null),
 
-    createEvent: e => { s.events.push(clone(e)); },
+    createEvent: e => { s.events.push({ ...clone(e), details: clone(e.details || []) }); },
     updateEvent: (id, p) => { patch(find(s.events, id), p); },
     addGuest: (eid, mid) => { if (!s.eventGuests.some(g => g.eventId === eid && g.memberId === mid)) s.eventGuests.push({ eventId: eid, memberId: mid }); },
     removeGuest: (eid, mid) => { s.eventGuests = s.eventGuests.filter(g => !(g.eventId === eid && g.memberId === mid)); },
@@ -86,5 +92,7 @@ export function createMemoryStore(seed: StoreSeed): Store {
     createVenue: v => { s.venues.push(clone(v)); },
     updateVenue: (id, p) => { patch(find(s.venues, id), p); },
     shareVenue: (vid, gid) => { const v = find(s.venues, vid); if (!v.groupIds.includes(gid)) v.groupIds.push(gid); },
+    createDetail: d => { s.details.push(clone(d)); },
+    updateDetail: (id, p) => { patch(find(s.details, id), p); },
   };
 }

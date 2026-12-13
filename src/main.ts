@@ -18,7 +18,7 @@ function boot(store: Store, state: State, clock = realClock(), files?: FilesAdap
   return domain;
 }
 
-const emptySeed = () => ({ members: [], groups: [], venues: [], blockers: [], events: [], history: [], eventGuests: [], answers: {}, unread: {} });
+const emptySeed = () => ({ members: [], groups: [], venues: [], details: [], blockers: [], events: [], history: [], eventGuests: [], answers: {}, unread: {} });
 
 function failed(retry: () => void) {
   document.getElementById('main')!.innerHTML = `<div class="login"><h1>Showtime</h1>

@@ -315,7 +315,21 @@ details.plain[open] > summary .chev{transform:rotate(90deg)}
 .field select{appearance:none;-webkit-appearance:none;background-color:transparent;color:var(--accent);text-align-last:right;cursor:pointer}
 .field select option{background-color:var(--cell);color:var(--text)}
 input::placeholder,textarea::placeholder{color:var(--text3)}
-.err{color:var(--no);font-size:13px;margin:6px 16px 0}
+.err{color:var(--no);font-size:13px;font-weight:500;margin:6px 16px 0}
+/* A field with an error stands out until it is fixed. */
+.field:has([aria-invalid="true"]){background:color-mix(in srgb,var(--no) 12%,transparent);box-shadow:inset 3px 0 0 var(--no)}
+.field:has([aria-invalid="true"]) label{color:var(--no)}
+.field [aria-invalid="true"]::placeholder{color:var(--no);opacity:.55}
+.date-edit input[aria-invalid="true"]{outline:2px solid var(--no);outline-offset:0;background:color-mix(in srgb,var(--no) 12%,var(--fill))}
+/* Show-Details: what was sold for a Termin */
+.dtags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.dtag{font-size:12px;font-weight:500;line-height:1.2;padding:3px 8px;border-radius:7px;background:var(--fill);color:var(--text)}
+.dtags.big{margin:0 0 10px;gap:6px}
+.dtags.big .dtag{font-size:14px;padding:4px 10px;border-radius:9px}
+.dpick{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px}
+.dpick .chip{height:32px;padding:0 12px}
+.dpick[aria-invalid="true"]{box-shadow:inset 3px 0 0 var(--no);background:color-mix(in srgb,var(--no) 12%,transparent)}
+.field .linkcell[data-act="f-new-detail"]{color:var(--accent);font-weight:600;flex:none;min-height:44px}
 .date-edit{padding:10px 16px 12px}
 .date-edit .top{display:flex;align-items:center;gap:10px}
 .date-edit .top input{flex:1;min-width:0}

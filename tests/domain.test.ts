@@ -183,6 +183,64 @@ describe('org', () => {
   });
 });
 
+describe('show details', () => {
+  it('saveDetail: validates, reuses a same name (and brings it back), refuses a rename to a taken name', () => {
+    const d = boot();
+    expect(d.org.saveDetail({ groupId: 'g1', name: '  ' })).toEqual({ errors: { name: 'Name fehlt.' } });
+    const fire = ok(d.org.saveDetail({ groupId: 'g1', name: ' Feuershow ' })).detail;
+    expect(fire).toMatchObject({ groupId: 'g1', name: 'Feuershow' });
+    expect(ok(d.org.saveDetail({ groupId: 'g1', name: 'feuershow' })).detail.id).toBe(fire.id);
+    expect(ok(d.org.saveDetail({ groupId: 'g1', name: 'mit bläsern' })).detail).toEqual({ id: 'sd9', groupId: 'g1', name: 'Mit Bläsern' });
+    expect(d.org.saveDetail({ id: fire.id, name: 'Akustisch' })).toEqual({ errors: { name: '„Akustisch“ gibt es schon.' } });
+    d.org.setDetailArchived('sd8', true);
+    expect(d.org.saveDetail({ id: fire.id, name: '45 minuten' })).toEqual({ errors: { name: '„45 Minuten“ gibt es schon (archiviert).' } });
+    expect(ok(d.org.saveDetail({ id: fire.id, name: 'Feuer' })).detail.name).toBe('Feuer');
+    expect(ok(d.org.saveDetail({ groupId: 'g2', name: 'Feuer' })).detail.id).not.toBe(fire.id); // each Gruppe has its own
+  });
+  it('detailsFor lists a Gruppe by name; archived only when asked', () => {
+    const d = boot();
+    expect(d.access.detailsFor('g1').map(x => x.name)).toEqual(['45 Minuten', '60 Minuten', '75 Minuten', 'Akustisch', 'Mit Support-Act', 'Open Air', 'Übernachtung', 'Zwei Sets']);
+    expect(d.access.detailsFor('g1', { includeArchived: true }).map(x => x.id)).toContain('sd9');
+    expect(d.access.detailsFor('g2').map(x => x.name)).toEqual(['Unplugged']);
+  });
+  it('only members of the Gruppe manage its tags', () => {
+    const d = boot();
+    d.as('m2'); expect(() => d.org.saveDetail({ groupId: 'g2', name: 'X' })).toThrow('Keine Berechtigung');
+    expect(() => d.org.setDetailArchived('sd10', true)).toThrow('Keine Berechtigung');
+    expect(() => d.org.saveDetail({ id: 'sd10', name: 'X' })).toThrow('Keine Berechtigung');
+    d.as('m8'); expect(() => d.org.saveDetail({ groupId: 'g1', name: 'X' })).toThrow('Keine Berechtigung');
+    expect(d.access.can('m8', 'detail.manage')).toBe(false);
+  });
+  it('save: tags must be from the Gruppe and not archived; left out means unchanged', () => {
+    const d = boot(); const e = d.E('e3');
+    expect(d.termine.save({ ...e, options: e.dates, venue: { id: 'v3' }, details: ['sd10'] })).toEqual({ errors: { details: '„Unplugged“ gehört zu einer anderen Gruppe.' } });
+    expect(d.termine.save({ ...e, options: e.dates, venue: { id: 'v3' }, details: ['sd9'] })).toEqual({ errors: { details: '„Mit Bläsern“ ist archiviert.' } });
+    expect(d.termine.save({ ...e, options: e.dates, venue: { id: 'v3' }, details: ['nope'] })).toEqual({ errors: { details: 'Show-Detail nicht gefunden.' } });
+    expect(d.termine.save({ ...e, options: e.dates, groupId: 'g2', pointPerson: 'm5', venue: { id: 'v3' }, details: undefined })).toEqual({ errors: { details: '„Open Air“ gehört zu einer anderen Gruppe.' } });
+    ok(d.termine.save({ ...e, options: e.dates, venue: { id: 'v3' }, details: undefined }));
+    expect(d.E('e3').details).toEqual(['sd4', 'sd5']);
+    const { id } = ok(d.termine.save({ groupId: 'g1', title: 'Neu', options: [{ date: '2027-03-01' }], details: ['sd3', 'sd3', 'sd8'] }));
+    expect(d.E(id).details).toEqual(['sd3', 'sd8']);
+  });
+  it('an archived tag stays on its Termin and in the list of names', () => {
+    const d = boot();
+    d.org.setDetailArchived('sd4', true);
+    const e = d.E('e3');
+    ok(d.termine.save({ ...e, options: e.dates, title: 'Stadtfest', venue: { id: 'v3' } }));
+    expect(d.E('e3').details).toEqual(['sd4', 'sd5']);
+    expect(d.store.detail('sd4')!.name).toBe('Open Air');
+  });
+  it('changing tags is one Verlauf entry and tells the group', () => {
+    const d = boot(); const e = d.E('e3');
+    ok(d.termine.save({ ...e, options: e.dates, venue: { id: 'v3' }, details: ['sd5', 'sd3'] }));
+    const last = d.store.history('e3').at(-1)!;
+    expect(d.history.describe(last)).toBe('hat Show-Details geändert: +Akustisch, −Open Air');
+    expect(d.history.reasons(d.store.unread('e3', 'm2'))).toBe('Show geändert: +Akustisch, −Open Air');
+    ok(d.termine.save({ ...d.E('e3'), options: e.dates, venue: { id: 'v3' }, details: ['sd3', 'sd5'] })); // only the order changed
+    expect(d.store.history('e3').at(-1)).toEqual(last);
+  });
+});
+
 describe('access', () => {
   it('guest sees only invited events; cannot see files or edit; can answer', () => {
     const d = boot();

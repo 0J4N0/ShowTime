@@ -18,6 +18,9 @@ export interface Place { lat: number; lon: number; address: string; street?: str
 
 export interface Venue { id: Id; name: string; address: string; contacts: Contact[]; notes: string; groupIds: Id[]; place?: Place }
 
+/** A Show-Detail: a tag for what was sold for a Termin ("Feuershow", "45 Minuten"). Belongs to one Gruppe; archived instead of deleted. */
+export interface ShowDetail { id: Id; groupId: Id; name: string; archived?: boolean }
+
 /** A candidate date of a Termin. */
 export interface DateOption { id: Id; date: Iso; start: string; end: string }
 
@@ -31,6 +34,8 @@ export interface TerminRecord {
   id: Id; groupId: Id; venueId: Id; title: string; status: Status; prevStatus?: Status;
   pointPerson: Id; createdBy: Id; dates: DateOption[]; confirmedDateId: Id | null;
   deadline: Iso; confirmBy: Iso; notes: string; files: FileRef[];
+  /** Show-Detail ids, in the order they were picked. */
+  details: Id[];
 }
 /** A Termin as read: the record plus its guest ids. */
 export interface Termin extends TerminRecord { guests: Id[] }
@@ -60,6 +65,7 @@ export type HistoryEvent =
   | { kind: 'guestInvited'; name?: string }
   | { kind: 'guestRemoved'; name: string }
   | { kind: 'blockerDecision'; date: Iso; keep: boolean }
+  | { kind: 'detailsChanged'; added: string[]; removed: string[] }
   | { kind: 'changed'; field: ChangedField; from?: string; to?: string };
 
 export type HistoryEntry = { at: string; by: Id } & HistoryEvent;
@@ -69,7 +75,7 @@ export type StoredHistory = HistoryEntry & { eventId: Id };
 export type Notice = HistoryEvent | HistoryEntry | { kind: 'autoBlocked'; cause: 'show' | 'blocker' };
 
 export interface StoreSeed {
-  members: Member[]; groups: Group[]; venues: Venue[]; blockers: Blocker[];
+  members: Member[]; groups: Group[]; venues: Venue[]; blockers: Blocker[]; details?: ShowDetail[];
   events: TerminRecord[]; history: StoredHistory[]; eventGuests: { eventId: Id; memberId: Id }[];
   answers: Record<string, Answer>; unread: Record<string, Notice[]>;
 }

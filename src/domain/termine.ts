@@ -10,6 +10,8 @@ import type { Answer, ChangedField, Clock, Contact, DateOption, Place, Errors, F
 export interface TerminDraft {
   id?: Id; groupId: Id; title: string; pointPerson?: Id; deadline?: Iso; confirmBy?: Iso; notes?: string;
   options: { id?: Id; date: Iso; start?: string; end?: string }[];
+  /** Show-Detail ids of the Gruppe. Left out: unchanged (empty for a new Termin). */
+  details?: Id[];
   venue?: { id: Id } | { new: { name: string; address?: string; contacts?: Contact[]; place?: Place | null } } | null;
 }
 
@@ -28,6 +30,8 @@ export function createTermine({ store, access, availability, org, actor, clock, 
     access.participants(e).filter(m => store.answer(e.id, d.id, m.id) === 'yes').forEach(m =>
       availability.day(m.id, d.date).open.forEach(({ e: o }) => { if (o.id !== e.id) store.markUnread(o.id, m.id, [{ kind: 'autoBlocked', cause: 'show' }]); }));
   };
+  /** The Show-Details a save ends up with: as given (without repeats), or unchanged when left out. */
+  const detailsOf = (f: TerminDraft, existing: Termin | null): Id[] => f.details ? [...new Set(f.details)] : existing?.details || [];
   const validate = (f: TerminDraft, existing: Termin | null): Errors | null => {
     const errors: Errors = {};
     const group = f.groupId ? store.group(f.groupId) : null;
@@ -37,6 +41,8 @@ export function createTermine({ store, access, availability, org, actor, clock, 
     if (f.venue && 'new' in f.venue && !(f.venue.new.name || '').trim()) errors.venue = 'Name der Venue fehlt.';
     if (group && f.pointPerson && !group.members.includes(f.pointPerson)) errors.pointPerson = 'Ansprechperson gehört nicht zur Gruppe.';
     if (existing && existing.status === 'confirmed' && !f.options.some(o => o.id === existing.confirmedDateId && o.date)) errors.dates = 'Der bestätigte Termin braucht ein Datum.';
+    const bad = detailsOf(f, existing).map(id => store.detail(id)).find(d => !d || d.groupId !== f.groupId || (d.archived && !existing?.details.includes(d.id)));
+    if (bad !== undefined) errors.details = bad && bad.groupId !== f.groupId ? `„${bad.name}“ gehört zu einer anderen Gruppe.` : bad ? `„${bad.name}“ ist archiviert.` : 'Show-Detail nicht gefunden.';
     return Object.keys(errors).length ? errors : null;
   };
 
@@ -88,7 +94,7 @@ export function createTermine({ store, access, availability, org, actor, clock, 
         venueId = r.venue.id;
       }
       const options: DateOption[] = f.options.filter(o => o.date).map(o => ({ id: o.id || store.nextId('o'), date: o.date, start: o.start || '', end: o.end || '' }));
-      const fields = { groupId: f.groupId, title: f.title.trim(), pointPerson: f.pointPerson || who, deadline: f.deadline || '', confirmBy: f.confirmBy || '', venueId, notes: f.notes || '' };
+      const fields = { groupId: f.groupId, title: f.title.trim(), pointPerson: f.pointPerson || who, deadline: f.deadline || '', confirmBy: f.confirmBy || '', venueId, notes: f.notes || '', details: detailsOf(f, existing) };
       if (!existing) {
         const id = store.nextId('e');
         store.createEvent({ id, ...fields, dates: options, status: 'draft', createdBy: who, confirmedDateId: null, files: [] });
@@ -104,6 +110,9 @@ export function createTermine({ store, access, availability, org, actor, clock, 
       if (e.pointPerson !== fields.pointPerson) ch('pointPerson', name(e.pointPerson), name(fields.pointPerson));
       if (e.groupId !== fields.groupId) ch('group', store.group(e.groupId)?.name, store.group(fields.groupId)?.name);
       if (e.venueId !== fields.venueId) ch('venue', store.venue(e.venueId)?.name, store.venue(fields.venueId)?.name, true);
+      const dname = (id: Id) => store.detail(id)?.name || '?';
+      const dAdded = fields.details.filter(id => !e.details.includes(id)).map(dname), dRemoved = e.details.filter(id => !fields.details.includes(id)).map(dname);
+      if (dAdded.length || dRemoved.length) { const en = record(eid, { kind: 'detailsChanged', added: dAdded, removed: dRemoved }); entries.push(en); loud.push(en); } // what was sold changed
       const optEntry = (ev: HistoryEvent) => { const en = record(eid, ev); entries.push(en); loud.push(en); };
       e.dates.filter(o => !options.some(d => d.id === o.id)).forEach(o => { optEntry({ kind: 'optionRemoved', date: o.date }); store.clearAnswers(eid, o.id); });
       options.forEach(d => {

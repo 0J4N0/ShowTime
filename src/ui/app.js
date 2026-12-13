@@ -19,10 +19,12 @@ export function startApp(domain, S) {
   const { wd, dayNum, mo, longDate, medDate, shortDate, stamp, fileSize } = fmt;
   Object.assign(S, { loggedIn: false, theme: 'system', allowErr: '',
     login: { step: 'email', email: S.loginEmail || '', err: S.notice || '', busy: false },
-    ui: { pastOpen: false, cal: clock.today().slice(0, 7), calDay: clock.today(), calWho: 'me', group: '', filter: 'all' }, ...S });
+    ui: { pastOpen: false, cal: clock.today().slice(0, 7), calDay: clock.today(), calWho: 'me', group: '', filter: 'all', detail: '', venuesTab: 'venues' }, ...S });
 
   /* Short read helpers for the views. */
-  const M = id => store.member(id), E = id => store.event(id), V = id => store.venue(id), G = id => store.group(id);
+  const M = id => store.member(id), E = id => store.event(id), V = id => store.venue(id), G = id => store.group(id), D = id => store.detail(id);
+  /* Show-Details of a Termin as small tags (what was sold). Archived ones still show. */
+  const detailTags = (e, cls = '') => { const ns = (e.details || []).map(D).filter(Boolean); return ns.length ? `<span class="dtags ${cls}" aria-label="Show">${ns.map(d => `<span class="dtag">${esc(d.name)}</span>`).join('')}</span>` : ''; };
   const me = () => M(S.me);
   const today = () => clock.today();
   const can = (action, thing) => access.can(S.me, action, thing);
@@ -66,7 +68,7 @@ export function startApp(domain, S) {
     return `<a class="row ${e.status === 'cancelled' ? 'is-cancelled' : ''}" href="#/event/${e.id}">
       ${tix(e)}
       <span class="body"><span class="sr">${esc(dsTxt)}. </span><span class="t" style="display:block">${esc(e.title)}</span>
-        <span class="s" style="display:block">${esc(venueLine(e))}</span>
+        <span class="s" style="display:block">${esc(venueLine(e))}</span>${detailTags(e)}
         ${meta ? `<span class="m">${meta}</span>` : ''}${why ? `<span class="m need" style="display:flex">${esc(why)}</span>` : ''}</span>
       ${isUnread(e) ? '<span class="unread" role="img" aria-label="Ungelesen"></span>' : ''}
       ${IC.rowChev}</a>`;
@@ -77,7 +79,7 @@ export function startApp(domain, S) {
   const FILTERS = [
     ['draft', 'Nicht bestätigt', e => e.status === 'draft'],
   ];
-  const listHref = () => { const q = new URLSearchParams(); if (S.ui.filter && S.ui.filter !== 'all') q.set('f', S.ui.filter); if (S.ui.group) q.set('g', S.ui.group); const t = q.toString(); return '#/list' + (t ? '?' + t : ''); };
+  const listHref = () => { const q = new URLSearchParams(); if (S.ui.filter && S.ui.filter !== 'all') q.set('f', S.ui.filter); if (S.ui.group) q.set('g', S.ui.group); if (S.ui.detail) q.set('d', S.ui.detail); const t = q.toString(); return '#/list' + (t ? '?' + t : ''); };
   /* Termine and venues belong to a group: without one, say what to do instead of showing no "+". */
   function noGroupHint() {
     if (access.role(S.me) === 'guest' || myGroups().length) return '';
@@ -94,14 +96,20 @@ export function startApp(domain, S) {
       const n = base.filter(e => present.isUpcoming(e) && test(e)).length;
       return `<button class="chip" data-act="set-filter" data-f="${k}" aria-pressed="${!!flt && k === flt[0]}">${l}<span class="cn num">${n}</span></button>`; }).join('')
       + (groups.length > 1 ? groups.map(g => `<button class="chip" data-act="set-group" data-g="${g.id}" aria-pressed="${!!grp && grp.id === g.id}">${esc(g.name)}</button>`).join('') : '');
-    const evs = base.filter(flt ? flt[2] : () => true).sort((a, b) => sortDate(a).localeCompare(sortDate(b)));
+    /* Show-Detail filter: only tags that upcoming Termine here use; a stale ?d= is ignored. */
+    const used = [...new Set(base.filter(present.isUpcoming).flatMap(e => e.details))].map(D).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    const det = used.some(d => d.id === S.ui.detail) ? S.ui.detail : '';
+    const dchips = used.length ? `<div class="chips" role="group" aria-label="Nach Show filtern">${used.map(d => {
+      const n = base.filter(e => present.isUpcoming(e) && e.details.includes(d.id)).length;
+      return `<button class="chip" data-act="set-detail" data-d="${d.id}" aria-pressed="${det === d.id}">${esc(d.name)}<span class="cn num">${n}</span></button>`; }).join('')}</div>` : '';
+    const evs = base.filter(flt ? flt[2] : () => true).filter(e => !det || e.details.includes(det)).sort((a, b) => sortDate(a).localeCompare(sortDate(b)));
     const need = evs.filter(needsAnswer);
     const upcoming = evs.filter(e => !need.includes(e) && present.isUpcoming(e));
     const past = evs.filter(e => !present.isUpcoming(e)).reverse();
     return topbar(`<div class="tb-left" role="group" aria-label="Filter">${chips}</div>`, `${can('event.create') ? `<button class="tb-btn" data-act="new-event" aria-label="Neuer Termin">${IC.plus}</button>` : ''}${avatarBtn()}`) +
-      `<h1 class="sr">Termine</h1>` + noGroupHint() +
+      `<h1 class="sr">Termine</h1>` + dchips + noGroupHint() +
       (need.length ? `<section class="sec" aria-labelledby="h-need"><h2 class="sec-h" id="h-need">Deine Antwort fehlt <span class="aside num">${need.length}</span></h2><div class="group">${need.map(row).join('')}</div></section>` : '') +
-      `<section class="sec" aria-labelledby="h-up"><h2 class="sec-h" id="h-up">Kommend</h2><div class="group">${upcoming.length ? upcoming.map(row).join('') : `<p class="empty">${flt ? 'Keine offenen Entwürfe.' : access.role(S.me) === 'guest' ? 'Keine Einladungen.' : 'Keine Termine.'}</p>`}</div></section>` +
+      `<section class="sec" aria-labelledby="h-up"><h2 class="sec-h" id="h-up">Kommend</h2><div class="group">${upcoming.length ? upcoming.map(row).join('') : `<p class="empty">${det ? 'Keine passenden Termine.' : flt ? 'Keine offenen Entwürfe.' : access.role(S.me) === 'guest' ? 'Keine Einladungen.' : 'Keine Termine.'}</p>`}</div></section>` +
       (past.length ? `<section class="sec"><div class="group"><details class="plain" ${S.ui.pastOpen ? 'open' : ''} data-toggle="pastOpen"><summary><span style="font-weight:600">Vergangen & abgesagt</span>&nbsp;<span class="muted num">${past.length}</span>${IC.chevR.replace('<svg', '<svg class="chev"')}</summary><div class="group" style="border-radius:0">${past.map(row).join('')}</div></details></div></section>` : '');
   }
 
@@ -164,7 +172,7 @@ export function startApp(domain, S) {
     const edit = can('event.edit', e);
 
     return topbar(`<a class="back" href="${listHref()}">${IC.chevL}<span>Termine</span></a>`, (can('event.share', e) ? `<button class="tb-btn" data-act="share-event" data-e="${e.id}" aria-label="Link teilen">${IC.share}</button>` : '') + (edit ? `<button class="tb-btn" data-act="edit-event" data-e="${e.id}" ${e.status === 'cancelled' ? 'disabled style="opacity:.35"' : ''}>Bearbeiten</button>` : '')) +
-      `<header class="dhead ${e.status === 'cancelled' ? 'cancelled' : ''}"><h1>${esc(e.title)}</h1><div class="tags"><span class="pill ${st[0]}">${st[1]}</span>${myGroups().length > 1 ? `<span class="badge">${esc(grpName)}</span>` : ''}</div>
+      `<header class="dhead ${e.status === 'cancelled' ? 'cancelled' : ''}"><h1>${esc(e.title)}</h1><div class="tags"><span class="pill ${st[0]}">${st[1]}</span>${myGroups().length > 1 ? `<span class="badge">${esc(grpName)}</span>` : ''}</div>${detailTags(e, 'big')}
         <div class="who">${avatar(e.pointPerson, 24)}<span>Ansprechperson: <b>${esc(first(e.pointPerson))}</b></span></div></header>` +
       weatherCard(e) + callouts +
       (can('event.guests', e) ? `<section class="sec"><h2 class="sec-h">Gäste</h2><div class="group">${guestRows}<button class="add" data-act="invite-guest" data-e="${e.id}">${IC.plus}<span>Gast einladen</span></button></div></section>` : '') +
@@ -229,14 +237,32 @@ export function startApp(domain, S) {
       + (linkToVenue && v.notes ? `<div class="notes small muted">${esc(v.notes)}</div>` : '');
   }
   function venueEvents(v) { return visibleEvents().filter(e => e.venueId === v.id).sort((a, b) => sortDate(a).localeCompare(sortDate(b))); }
+  /* The Venues tab also holds the Show-Details of the person's Gruppen (members only). */
+  function venuesSwitch(cur) {
+    return `<div class="sec"><div class="seg theme" role="group" aria-label="Ansicht">${[['venues', 'Venues'], ['show', 'Show']].map(([k, l]) => `<button data-act="venues-tab" data-t="${k}" aria-pressed="${cur === k}">${l}</button>`).join('')}</div></div>`;
+  }
+  function viewShow() {
+    const gs = myGroups(), upcoming = visibleEvents().filter(present.isUpcoming);
+    const drow = d => { const n = upcoming.filter(e => e.details.includes(d.id)).length;
+      return `<button class="cell pick" data-act="edit-detail" data-d="${d.id}"><span class="grow">${esc(d.name)}</span><span class="small muted num">${n ? `${n} ${n === 1 ? 'Termin' : 'Termine'}` : ''}</span>${IC.rowChev}</button>`; };
+    const sec = g => {
+      const all = access.detailsFor(g.id, { includeArchived: true }), live = all.filter(d => !d.archived), arch = all.filter(d => d.archived);
+      return `<section class="sec"><h2 class="sec-h">${gs.length > 1 ? esc(g.name) : 'Show-Details'}</h2><div class="group">${live.map(drow).join('')}
+          <button class="add" data-act="new-detail" data-g="${g.id}">${IC.plus}<span>Show-Detail hinzufügen</span></button></div>
+        ${arch.length ? `<div class="group" style="margin-top:12px"><details class="plain"><summary><span style="font-weight:600">Archiviert</span>&nbsp;<span class="muted num">${arch.length}</span>${IC.chevR.replace('<svg', '<svg class="chev"')}</summary><div class="group" style="border-radius:0">${arch.map(d => `<div class="cell"><span class="grow muted">${esc(d.name)}</span><button class="linkcell small" data-act="restore-detail" data-d="${d.id}">Wiederherstellen</button></div>`).join('')}</div></details></div>` : ''}</section>`;
+    };
+    return topbar('<span></span>', avatarBtn()) + `<h1 class="sr">Show-Details</h1>${venuesSwitch('show')}
+      <p class="hint" style="margin:0 20px 14px">Was für einen Termin verkauft wurde, z. B. „Feuershow“, „LED“, „Keine Luftakrobatik“ oder „45 Minuten“.</p>${gs.map(sec).join('')}`;
+  }
   function viewVenues() {
+    if (S.ui.venuesTab === 'show' && can('detail.manage')) return viewShow();
     const list = access.visibleVenues(S.me).map(v => { const evs = venueEvents(v); return { v, evs, next: evs.find(present.isUpcoming) }; })
       .sort((a, b) => (a.next ? sortDate(a.next) : '9999').localeCompare(b.next ? sortDate(b.next) : '9999') || a.v.name.localeCompare(b.v.name, 'de'));
     const vrow = ({ v, evs, next }) => `<a class="row" href="#/venue/${v.id}"><span class="vmark" aria-hidden="true">${esc(vmark(v))}</span>
       <span class="body"><span class="t" style="display:block">${esc(v.name)}</span><span class="s" style="display:block">${esc(city(v.address) || 'Ort offen')}</span>
       <span class="m"><span class="num">${evs.length} ${evs.length === 1 ? 'Termin' : 'Termine'}</span>${next ? `<span>Nächster: ${esc(shortDate(sortDate(next)))}</span>` : ''}</span></span>${IC.rowChev}</a>`;
     const withNext = list.filter(x => x.next), rest = list.filter(x => !x.next);
-    return topbar('<span></span>', `${can('venue.create') ? `<button class="tb-btn" data-act="new-venue" aria-label="Neue Venue">${IC.plus}</button>` : ''}${avatarBtn()}`) + `<h1 class="sr">Venues</h1>${noGroupHint()}
+    return topbar('<span></span>', `${can('venue.create') ? `<button class="tb-btn" data-act="new-venue" aria-label="Neue Venue">${IC.plus}</button>` : ''}${avatarBtn()}`) + `<h1 class="sr">Venues</h1>${can('detail.manage') ? venuesSwitch('venues') : ''}${noGroupHint()}
       ${withNext.length ? `<section class="sec"><h2 class="sec-h">Mit Terminen</h2><div class="group">${withNext.map(vrow).join('')}</div></section>` : ''}
       ${rest.length ? `<section class="sec"><h2 class="sec-h">Weitere</h2><div class="group">${rest.map(vrow).join('')}</div></section>` : ''}`;
   }
@@ -259,6 +285,8 @@ export function startApp(domain, S) {
   /* .ics export: iPhone offers "Zum Kalender hinzufügen" when opening the file. Times are local (floating). */
   function icsLines(e) {
     const d = liveDates(e)[0], v = V(e.venueId);
+    const show = (e.details || []).map(D).filter(Boolean).map(x => x.name).join(', ');
+    const desc = [show && 'Show: ' + show, e.notes].filter(Boolean).join('\n\n');
     const icsEsc = t => String(t).replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
     const stampOf = (iso, t) => iso.replace(/-/g, '') + 'T' + t.replace(':', '') + '00';
     let start, end;
@@ -270,7 +298,7 @@ export function startApp(domain, S) {
     return ['BEGIN:VEVENT',
       `UID:${e.id}@showtime`, 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', start, end,
       'SUMMARY:' + icsEsc(e.title), v ? 'LOCATION:' + icsEsc([v.name, v.address].filter(Boolean).join(', ')) : '',
-      e.notes ? 'DESCRIPTION:' + icsEsc(e.notes) : '', `URL:${SHARE_URL}#/event/${e.id}`, 'END:VEVENT'].filter(Boolean);
+      desc ? 'DESCRIPTION:' + icsEsc(desc) : '', `URL:${SHARE_URL}#/event/${e.id}`, 'END:VEVENT'].filter(Boolean);
   }
   function exportIcs(e, list) {
     const evs = list || [e];
@@ -362,7 +390,7 @@ export function startApp(domain, S) {
   function parse() { const [path, qs] = location.hash.replace(/^#\/?/, '').split('?'); const [v, id] = (path || 'list').split('/'); return { v, id, q: new URLSearchParams(qs || '') }; }
   function render(keepScroll) {
     let { v, id, q } = parse();
-    if (v === 'list') { S.ui.filter = q.get('f') || 'all'; S.ui.group = q.get('g') || ''; }
+    if (v === 'list') { S.ui.filter = q.get('f') || 'all'; S.ui.group = q.get('g') || ''; S.ui.detail = q.get('d') || ''; }
     if (v === 'blockers') v = 'calendar';
     if (S.loggedIn && ((v === 'calendar' && !can('calendar.view')) || (['admin', 'group'].includes(v) && !can('admin.view')))) v = 'list';
     if (!S.loggedIn) v = 'login';
@@ -434,11 +462,25 @@ export function startApp(domain, S) {
   function closeSheet() { sheet = null; renderSheet(); document.body.classList.remove('modal-open'); if (opener && document.contains(opener)) opener.focus(); }
   const confirmAlert = (title, msg, ok, onOk, danger = false) => openSheet({ alert: true, title, msg, ok, onOk, danger });
   /* Show errors returned by a command and focus the first invalid field. */
-  function showErrors(errors) { sheet.errors = errors; renderSheet(); root.querySelector('[aria-invalid="true"]')?.focus(); }
-  const errMsg = (s, k) => s.errors[k] ? `<p class="err" role="alert">${esc(s.errors[k])}</p>` : '';
-  const inv = (s, k) => s.errors[k] ? 'aria-invalid="true"' : '';
+  function showErrors(errors) {
+    sheet.errors = errors; renderSheet();
+    const f = root.querySelector('[aria-invalid="true"]') || root.querySelector('.sheet .err');
+    if (f) { f.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); if (f.matches('input,select,textarea')) f.focus({ preventScroll: true }); }
+    toast(Object.values(errors).length > 1 ? 'Bitte markierte Felder ausfüllen' : Object.values(errors)[0]);
+  }
+  const errMsg = (s, k) => s.errors[k] ? `<p class="err" id="err-${k}" role="alert">${esc(s.errors[k])}</p>` : '';
+  /* Marks a field as the one an error key belongs to; while the error stands it is highlighted. */
+  const inv = (s, k) => `data-err="${k}"` + (s.errors[k] ? ` aria-invalid="true" aria-describedby="err-${k}"` : '');
+  /* Typing into a highlighted field clears its error right away. */
+  function clearErr(t) {
+    const k = t.dataset.err; if (!k || !sheet?.errors[k]) return;
+    delete sheet.errors[k];
+    root.querySelectorAll(`[data-err="${k}"]`).forEach(el => { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); });
+    root.querySelector('#err-' + k)?.remove();
+  }
   document.addEventListener('keydown', ev => {
     if (ev.key === 'Escape' && sheet) { ev.preventDefault(); ACT['sheet-close'](); }
+    if (ev.key === 'Enter' && ev.target.id === 'f-dnew') { ev.preventDefault(); ACT['f-new-detail'](); }
     if (ev.key === 'Tab' && sheet) { // simple focus trap
       const f = [...root.querySelectorAll('button:not([disabled]),input,select,textarea,a[href],summary')]; if (!f.length) return;
       const a = f[0], z = f[f.length - 1];
@@ -456,15 +498,15 @@ export function startApp(domain, S) {
     const gs = myGroups(), vg = venueId && gs.find(g => (V(venueId)?.groupIds || []).includes(g.id));
     const groupId = e ? e.groupId : ((vg && vg.id) || (gs.find(g => g.id === S.ui.group) || gs[0])?.id);
     const draft = e
-      ? { id: e.id, status: e.status, confirmedDateId: e.confirmedDateId, groupId, title: e.title, pointPerson: e.pointPerson, deadline: e.deadline, confirmBy: e.confirmBy, venueId: e.venueId, notes: e.notes,
+      ? { id: e.id, status: e.status, confirmedDateId: e.confirmedDateId, groupId, title: e.title, pointPerson: e.pointPerson, deadline: e.deadline, confirmBy: e.confirmBy, venueId: e.venueId, notes: e.notes, details: [...e.details],
           dates: e.dates.map(d => ({ key: d.id, id: d.id, date: d.date, start: d.start, end: d.end })) }
-      : { groupId, title: '', pointPerson: S.me, deadline: '', confirmBy: '', venueId, notes: '', dates: [blankDate()] };
-    draft.nv = { name: '', address: '', contacts: [], place: null };
+      : { groupId, title: '', pointPerson: S.me, deadline: '', confirmBy: '', venueId, notes: '', details: [], dates: [blankDate()] };
+    draft.nv = { name: '', address: '', contacts: [], place: null }; draft.dnew = '';
     const snap = JSON.stringify(draft);
     openSheet({ title: e ? 'Termin bearbeiten' : 'Neuer Termin', ok: e ? 'Speichern' : 'Anlegen', draft, body: formBody, onOk: saveForm, dirty: s => JSON.stringify(s.draft) !== snap });
   }
   const toTerminDraft = f => ({
-    id: f.id, groupId: f.groupId, title: f.title, pointPerson: f.pointPerson, deadline: f.deadline, confirmBy: f.confirmBy, notes: f.notes,
+    id: f.id, groupId: f.groupId, title: f.title, pointPerson: f.pointPerson, deadline: f.deadline, confirmBy: f.confirmBy, notes: f.notes, details: f.details,
     options: f.dates.map(d => ({ id: d.id, date: d.date, start: d.start, end: d.end })),
     venue: f.venueId === '__new' ? { new: f.nv } : f.venueId ? { id: f.venueId } : null,
   });
@@ -492,6 +534,7 @@ export function startApp(domain, S) {
         <div class="field"><label for="f-title">Titel</label><input id="f-title" value="${esc(f.title)}" data-bind="title" autocomplete="off" placeholder="z. B. Clubnacht…" ${inv(s, 'title')}></div>
         <div class="field"><label for="f-pp">Ansprechperson</label><select id="f-pp" data-bind="pointPerson">${opt}</select></div>
       </div>${errMsg(s, 'title')}${errMsg(s, 'group')}${errMsg(s, 'pointPerson')}</div>
+      ${showPicker(s)}
       <div class="sec"><h3 class="sec-h" style="font-size:17px">${conf ? 'Termin' : 'Optionen'}</h3><div class="group">${dates}
         <button type="button" class="add" data-act="f-add-date">${IC.plus}<span>${conf ? 'Neue Option' : 'Option hinzufügen'}</span></button></div>
         ${conf ? '<p class="sec-foot">Setzt den Termin zurück auf Entwurf.</p>' : ''}
@@ -505,6 +548,16 @@ export function startApp(domain, S) {
         ${venueBlock}</div>${errMsg(s, 'venue')}
   </div>
       <div class="sec"><h3 class="sec-h" style="font-size:17px">Notizen</h3><div class="group"><div class="field col"><label for="f-notes" class="sr">Notizen</label><textarea id="f-notes" data-bind="notes" placeholder="Notizen…">${esc(f.notes)}</textarea></div></div></div>`;
+  }
+  /* Tap tags on and off; "Neu" creates a tag of the Gruppe right away and picks it. */
+  function showPicker(s) {
+    const f = s.draft, opts = access.detailsFor(f.groupId);
+    const kept = f.details.map(D).filter(d => d && d.archived && d.groupId === f.groupId); // archived but still on this Termin
+    const chip = d => `<button type="button" class="chip" data-act="f-toggle-detail" data-d="${d.id}" aria-pressed="${f.details.includes(d.id)}">${esc(d.name)}</button>`;
+    return `<div class="sec"><h3 class="sec-h" style="font-size:17px">Show</h3><div class="group">
+        ${opts.length || kept.length ? `<div class="dpick" role="group" aria-label="Show-Details" ${inv(s, 'details')}>${[...opts, ...kept].map(chip).join('')}</div>` : ''}
+        <div class="field"><label for="f-dnew" class="sr">Neues Show-Detail</label><input id="f-dnew" data-bind="dnew" value="${esc(f.dnew)}" autocomplete="off" enterkeyhint="done" placeholder="Neues Detail, z. B. Feuershow…" style="text-align:left" ${inv(s, 'dnew')}><button type="button" class="linkcell" data-act="f-new-detail">Hinzufügen</button></div>
+      </div>${errMsg(s, 'details')}${errMsg(s, 'dnew')}</div>`;
   }
   function contactEditor(list, path) {
     return list.map((c, i) => `<div class="contact-edit"><label class="full">Name<input value="${esc(c.name)}" data-bind="${path}.${i}.name" autocomplete="off" placeholder="z. B. Katrin Vogel…"></label><button type="button" class="rm" data-act="f-rm-contact" data-path="${path}" data-i="${i}" aria-label="Kontakt ${i + 1} entfernen" style="grid-row:span 2">${IC.minusC}</button>
@@ -597,6 +650,21 @@ export function startApp(domain, S) {
     if (!s.draft.id) { location.hash = '#/venue/' + res.venue.id; toast('Venue angelegt'); } else { rerender(); toast('Venue gespeichert'); }
   }
 
+  /* ───────── Show-Detail form ───────── */
+  function detailSheet(d, groupId) {
+    const draft = d ? { id: d.id, name: d.name } : { name: '', groupId }, snap = JSON.stringify(draft);
+    openSheet({ title: d ? 'Show-Detail' : 'Neues Show-Detail', ok: d ? 'Speichern' : 'Anlegen', draft, dirty: s => JSON.stringify(s.draft) !== snap,
+      onOk: s => {
+        const before = store.details().length, res = run(() => org.saveDetail(s.draft)); if (!res) return;
+        if (res.errors) return showErrors(res.errors);
+        closeSheet(); rerender();
+        toast(d ? 'Gespeichert' : store.details().length > before ? `„${res.detail.name}“ angelegt` : `„${res.detail.name}“ gibt es schon`);
+      },
+      body: s => `<div class="sec"><div class="group"><div class="field"><label for="sd-name">Name</label><input id="sd-name" data-bind="name" autocomplete="off" placeholder="z. B. Feuershow…" value="${esc(s.draft.name)}" ${inv(s, 'name')}></div></div>${errMsg(s, 'name')}
+        ${d ? '<p class="sec-foot">Umbenennen ändert es bei allen Terminen.</p>' : ''}</div>
+        ${d && !d.archived ? `<div class="sec"><div class="group"><button class="cell act-cell danger" data-act="archive-detail">Archivieren</button></div></div>` : ''}` });
+  }
+
   /* ───────── Blocker form + conflict resolution ───────── */
   function blockerSheet(iso = '') {
     openSheet({ kind: 'blocker', title: 'Neuer Blocker', ok: 'Weiter', draft: { from: iso, to: iso, reason: 'Nicht verfügbar', step: 1, conflicts: [], autos: [] },
@@ -641,9 +709,22 @@ export function startApp(domain, S) {
           ${S.push === 'on' ? '<button class="btn tinted block" data-act="push-off">Mitteilungen ausschalten</button>' : S.push === 'off' ? '<button class="btn primary block" data-act="push-on">Mitteilungen einschalten</button>' : ''}</div>` : ''}
         ${S.demo ? `<div class="sec"><h3 class="sec-h" style="font-size:17px">Ansicht als… <span class="aside">nur in der Demo</span></h3><div class="group">${store.members().filter(m => !m.removed).map(m => `<button class="cell pick" data-act="pick-user" data-m="${m.id}" aria-pressed="${m.id === S.me}">${avatar(m.id, 32)}<span class="grow">${esc(m.name)} ${m.superAdmin ? '<span class="badge acc">Super-Admin</span>' : m.guest ? '<span class="badge">Gast</span>' : store.groups().filter(g => g.admins.includes(m.id)).map(g => `<span class="badge">Admin ${esc(g.name)}</span>`).join(' ')}</span>${m.id === S.me ? `<span style="color:var(--accent)" aria-hidden="true">✓</span>` : ''}</button>`).join('')}</div></div>` : ''}
         <div class="sec"><div class="group">${S.demo ? '<button class="cell act-cell" data-act="demo-push">Push-Mitteilung simulieren</button>' : ''}<button class="cell act-cell danger" data-act="logout">Abmelden</button></div></div>` }),
-    'pick-user': d => { S.me = d.m; S.ui.group = ''; closeSheet(); const { v, id } = parse(); if ((v === 'event' && E(id) && !can('event.see', E(id))) || (v === 'venue' && V(id) && !can('venue.see', V(id)))) location.hash = '#/list'; rerender(); toast(`Ansicht: ${first(d.m)}`); },
+    'pick-user': d => { S.me = d.m; S.ui.group = ''; S.ui.detail = ''; closeSheet(); const { v, id } = parse(); if (v === 'list') history.replaceState(null, '', listHref()); if ((v === 'event' && E(id) && !can('event.see', E(id))) || (v === 'venue' && V(id) && !can('venue.see', V(id)))) location.hash = '#/list'; rerender(); toast(`Ansicht: ${first(d.m)}`); },
     'set-filter': d => { S.ui.filter = S.ui.filter === d.f ? 'all' : d.f; history.replaceState(null, '', listHref()); rerender(); },
-    'set-group': d => { S.ui.group = S.ui.group === d.g ? '' : d.g; history.replaceState(null, '', listHref()); rerender(); },
+    'set-detail': d => { S.ui.detail = S.ui.detail === d.d ? '' : d.d; history.replaceState(null, '', listHref()); rerender(); },
+    'venues-tab': d => { S.ui.venuesTab = d.t; rerender(); },
+    'new-detail': d => detailSheet(null, d.g),
+    'edit-detail': d => detailSheet(D(d.d)),
+    'restore-detail': d => { run(() => org.setDetailArchived(d.d, false)); rerender(); toast(`„${D(d.d)?.name}“ ist wieder wählbar`); },
+    'archive-detail': () => { const id = sheet.draft.id; closeSheet(); confirmAlert(`„${D(id)?.name}“ archivieren?`, 'Bleibt bei bestehenden Terminen sichtbar, lässt sich aber nicht mehr auswählen.', 'Archivieren', () => { run(() => org.setDetailArchived(id, true)); rerender(); toast('Archiviert'); }); },
+    'f-toggle-detail': d => { const l = sheet.draft.details, i = l.indexOf(d.d); if (i < 0) l.push(d.d); else l.splice(i, 1); delete sheet.errors.details; renderSheet(); root.querySelector(`[data-act="f-toggle-detail"][data-d="${d.d}"]`)?.focus(); },
+    'f-new-detail': () => {
+      const f = sheet.draft, res = run(() => org.saveDetail({ groupId: f.groupId, name: f.dnew })); if (!res) return;
+      if (res.errors) return showErrors({ ...sheet.errors, dnew: res.errors.name });
+      if (!f.details.includes(res.detail.id)) f.details.push(res.detail.id);
+      f.dnew = ''; delete sheet.errors.details; renderSheet(); root.querySelector('#f-dnew')?.focus();
+    },
+    'set-group': d => { S.ui.group = S.ui.group === d.g ? '' : d.g; if (S.ui.detail && S.ui.group && D(S.ui.detail)?.groupId !== S.ui.group) S.ui.detail = ''; history.replaceState(null, '', listHref()); rerender(); },
     'pick-suggest': d => pickSuggestion(d),
     'set-theme': d => { applyTheme(d.t); renderSheet(); },
     'new-venue': () => venueSheet(null),
@@ -743,6 +824,7 @@ export function startApp(domain, S) {
   function bindInput(t) {
     if (!t.dataset.bind || !sheet?.draft) return;
     setPath(sheet.draft, t.dataset.bind, t.value);
+    clearErr(t);
     if (sheet.errors[t.dataset.bind]) delete sheet.errors[t.dataset.bind];
     if (sheet.kind === 'blocker' && t.dataset.bind === 'from') { const to = root.querySelector('#b-to'); if (to) { to.min = t.value; if (!sheet.draft.to || sheet.draft.to < t.value) { sheet.draft.to = t.value; to.value = t.value; } } }
   }
@@ -750,6 +832,7 @@ export function startApp(domain, S) {
   document.addEventListener('change', ev => {
     const t = ev.target;
     bindInput(t);
+    if (t.dataset.bind === 'groupId' && sheet?.draft?.details) sheet.draft.details = sheet.draft.details.filter(id => D(id)?.groupId === sheet.draft.groupId);
     if ('rerender' in t.dataset && sheet) { renderSheet(); root.querySelector('#' + t.id)?.focus(); }
     if (t.dataset.upload && t.files.length && !S.uploading) {
       const eid = t.dataset.upload, list = [...t.files];

@@ -1,5 +1,5 @@
 import type { Store } from './store';
-import type { Blocker, Group, Id, Member, Termin, Venue } from './types';
+import type { Blocker, Group, Id, Member, ShowDetail, Termin, Venue } from './types';
 
 /* ───────── Access ─────────
    Who may see and do what. The database rules in supabase/migrations mirror this. */
@@ -7,6 +7,7 @@ export interface ActionThings {
   'event.see': Termin; 'event.create': Id | undefined; 'event.edit': Termin; 'event.answer': Termin;
   'event.files': Termin; 'event.history': Termin; 'event.guests': Termin; 'event.share': Termin;
   'venue.see': Venue; 'venue.create': Id | undefined; 'venue.edit': Venue; 'venue.share': { venue: Venue; group: Group };
+  'detail.manage': Id | undefined;
   'calendar.view': undefined; 'blockers.see': Id; 'blockers.edit': Blocker;
   'admin.view': undefined; 'group.manage': Group; 'group.roles': undefined; 'group.create': undefined; 'people.manage': undefined;
 }
@@ -40,6 +41,7 @@ export function createAccess(store: Store) {
     'venue.create': (mid, groupId) => member(mid) && inGroup(mid, groupId),
     'venue.edit': (mid, v) => member(mid) && canSeeVenue(mid, v),
     'venue.share': (mid, { venue, group }) => member(mid) && canSeeVenue(mid, venue) && group.members.includes(mid),
+    'detail.manage': (mid, groupId) => member(mid) && inGroup(mid, groupId),
     'calendar.view': mid => member(mid),
     'blockers.see': (mid, person) => member(mid) && (mid === person || sharesGroup(mid, person)),
     'blockers.edit': (mid, b) => b.memberId === mid,
@@ -62,6 +64,9 @@ export function createAccess(store: Store) {
     visibleEvents: (mid: Id) => store.events().filter(e => canSeeEvent(mid, e)),
     visibleVenues: (mid: Id) => store.venues().filter(v => canSeeVenue(mid, v)),
     venuesFor: (groupId: Id) => store.venues().filter(v => v.groupIds.includes(groupId)),
+    /** The Show-Details of a Gruppe, by name; archived ones only when asked for. */
+    detailsFor: (groupId: Id, { includeArchived = false } = {}): ShowDetail[] =>
+      store.details().filter(d => d.groupId === groupId && (includeArchived || !d.archived)).sort((a, b) => a.name.localeCompare(b.name, 'de')),
     calendarPeople: (mid: Id): Id[] => [mid, ...store.members().filter(m => !m.removed && !m.guest && m.id !== mid && sharesGroup(mid, m.id)).map(m => m.id)],
   };
 }

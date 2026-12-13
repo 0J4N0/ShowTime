@@ -23,6 +23,9 @@ Deno.serve(async req => {
   const vids = [...new Set((events || []).map(e => e.venue_id))];
   const { data: venues } = vids.length ? await db.from('venues').select('id, name, address').in('id', vids) : { data: [] };
   const venue = new Map((venues || []).map(v => [v.id, v]));
+  const dids = [...new Set((events || []).flatMap(e => e.details || []))];
+  const { data: details } = dids.length ? await db.from('show_details').select('id, group_id, name').in('id', dids) : { data: [] };
+  const detail = new Map((details || []).map(d => [d.id, d]));
 
   const now = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Showtime//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
@@ -37,9 +40,11 @@ Deno.serve(async req => {
       end = 'DTEND:' + stamp(endT <= d.start ? nextDay(d.date) : d.date, endT);
     } else { start = 'DTSTART;VALUE=DATE:' + d.date.replace(/-/g, ''); end = 'DTEND;VALUE=DATE:' + nextDay(d.date).replace(/-/g, ''); }
     const v = venue.get(e.venue_id);
+    const show = (e.details || []).map((id: string) => detail.get(id)).filter(d => d && d.group_id === e.group_id).map(d => d.name).join(', '); // only the Gruppe's own tags
+    const desc = [show && 'Show: ' + show, e.notes].filter(Boolean).join('\n\n');
     lines.push('BEGIN:VEVENT', `UID:${e.id}@showtime`, 'DTSTAMP:' + now, start, end, 'SUMMARY:' + esc(e.title),
       ...(v ? ['LOCATION:' + esc([v.name, v.address].filter(Boolean).join(', '))] : []),
-      ...(e.notes ? ['DESCRIPTION:' + esc(e.notes)] : []), `URL:${APP_URL}#/event/${e.id}`, 'END:VEVENT');
+      ...(desc ? ['DESCRIPTION:' + esc(desc)] : []), `URL:${APP_URL}#/event/${e.id}`, 'END:VEVENT');
   }
   lines.push('END:VCALENDAR');
   return new Response(lines.join('\r\n'), { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'no-store' } });

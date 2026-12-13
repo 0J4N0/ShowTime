@@ -6,7 +6,7 @@ const HEAD: [string, string][] = [
   ['cancelled', 'Termin abgesagt'], ['confirmed', 'Termin bestätigt'], ['moved', 'Termin verschoben'],
   ['created', 'Neuer Termin – kannst du?'], ['guestInvited', 'Du bist eingeladen'], ['restored', 'Termin wieder aktiv'],
   ['toDraft', 'Neue Daten zur Auswahl'], ['optionAdded', 'Neues Datum zur Auswahl'], ['optionRemoved', 'Datum gestrichen'],
-  ['optionChanged', 'Datum geändert'], ['changed', 'Termin geändert'], ['fileAdded', 'Neue Datei'],
+  ['optionChanged', 'Datum geändert'], ['changed', 'Termin geändert'], ['detailsChanged', 'Show geändert'], ['fileAdded', 'Neue Datei'],
 ];
 
 Deno.serve(async req => {

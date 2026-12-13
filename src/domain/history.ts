@@ -6,6 +6,7 @@ import type { HistoryEntry, HistoryEvent, Notice, OptionChange } from './types';
    Typed Verlauf entries; the only place that turns them into German. */
 export function createHistory(fmt: Format) {
   const fd = (iso?: string) => iso ? fmt.shortDate(iso) : '–';
+  const tags = (h: { added: string[]; removed: string[] }) => [...h.added.map(n => '+' + n), ...h.removed.map(n => '−' + n)].join(', ');
   const parts = (p: OptionChange[]) => p.map(x => x.field === 'date' ? `Datum ${fd(x.from)} → ${fd(x.to)}` : `${x.field === 'start' ? 'Beginn' : 'Ende'} ${x.from || '–'} → ${x.to || '–'}`).join(', ');
 
   function describe(h: HistoryEntry | HistoryEvent): string {
@@ -23,6 +24,7 @@ export function createHistory(fmt: Format) {
       case 'fileAdded': return `hat „${h.name}“ hochgeladen`;
       case 'guestInvited': return `hat ${h.name ?? 'einen Gast'} als Gast eingeladen`;
       case 'guestRemoved': return `hat ${h.name} ausgeladen`;
+      case 'detailsChanged': return `hat Show-Details geändert: ${tags(h)}`;
       case 'blockerDecision': return h.keep ? `bleibt trotz Blocker für ${fmt.medDate(h.date)} dabei` : `hat für ${fmt.medDate(h.date)} wegen eines Blockers abgesagt`;
       case 'changed': switch (h.field) {
         case 'title': return `hat Titel geändert: „${h.from || '–'}“ → „${h.to || '–'}“`;
@@ -46,6 +48,7 @@ export function createHistory(fmt: Format) {
       case 'optionRemoved': return 'Option entfernt';
       case 'optionChanged': { const p = h.parts.find(x => x.field === 'date'); return p ? `Datum geändert: ${fd(p.from)} → ${fd(p.to)}` : `Zeiten am ${fmt.shortDate(h.date)} geändert`; }
       case 'changed': return h.field === 'venue' ? `Venue geändert: ${h.to || 'offen'}` : '';
+      case 'detailsChanged': return `Show geändert: ${tags(h)}`;
       case 'guestInvited': return 'Einladung';
       case 'autoBlocked': return h.cause === 'show' ? 'Abgesagt wegen anderem Auftritt' : 'Wegen Blocker abgesagt';
       default: return ''; // 'created': the Entwurf label already says it

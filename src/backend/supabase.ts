@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createMemoryStore, type Store } from '../domain';
-import type { Answer, Blocker, Failed, FilesAdapter, Group, HistoryEntry, Id, Member, Notice, StoredHistory, StoreSeed, TerminRecord, Venue } from '../domain';
+import type { Answer, Blocker, Failed, FilesAdapter, Group, HistoryEntry, Id, Member, Notice, ShowDetail, StoredHistory, StoreSeed, TerminRecord, Venue } from '../domain';
 
 /* ───────── Supabase adapter for the Storage seam ─────────
    Everything the person may see is loaded into a memory store, so the app keeps reading synchronously.
@@ -14,8 +14,9 @@ const venueRow = (v: Venue) => ({ id: v.id, name: v.name, address: v.address, co
 const eventRow = (e: TerminRecord) => ({
   id: e.id, group_id: e.groupId, venue_id: e.venueId, title: e.title, status: e.status, prev_status: e.prevStatus ?? null,
   point_person: e.pointPerson || null, created_by: e.createdBy || null, dates: e.dates, confirmed_date_id: e.confirmedDateId,
-  deadline: e.deadline || '', confirm_by: e.confirmBy || '', notes: e.notes || '', files: e.files,
+  deadline: e.deadline || '', confirm_by: e.confirmBy || '', notes: e.notes || '', files: e.files, details: e.details || [],
 });
+const detailRow = (d: ShowDetail) => ({ id: d.id, group_id: d.groupId, name: d.name, archived: !!d.archived });
 const blockerRow = (b: Blocker) => ({ id: b.id, member_id: b.memberId, from_date: b.from, to_date: b.to, reason: b.reason });
 
 /** Loads everything the logged-in person may see. */
@@ -25,9 +26,9 @@ export async function loadSeed(db: SupabaseClient): Promise<StoreSeed> {
     if (error) throw error;
     return (data || []) as Row[];
   };
-  const [members, groups, people, venues, venueGroups, events, guests, history, answers, unread, blockers] = await Promise.all([
+  const [members, groups, people, venues, venueGroups, events, guests, history, answers, unread, blockers, details] = await Promise.all([
     all('members'), all('groups'), all('group_people'), all('venues'), all('venue_groups'), all('events'),
-    all('event_guests'), all('history', 'id'), all('answers', 'event_id'), all('unread', 'id'), all('blockers'),
+    all('event_guests'), all('history', 'id'), all('answers', 'event_id'), all('unread', 'id'), all('blockers'), all('show_details'),
   ]);
   const list = (gid: Id, l: string) => people.filter(p => p.group_id === gid && p.list === l).map(p => p.member_id as Id);
   const seed: StoreSeed = {
@@ -43,8 +44,9 @@ export async function loadSeed(db: SupabaseClient): Promise<StoreSeed> {
     events: events.map((r): TerminRecord => ({
       id: r.id, groupId: r.group_id, venueId: r.venue_id, title: r.title, status: r.status, ...(r.prev_status && { prevStatus: r.prev_status }),
       pointPerson: r.point_person || '', createdBy: r.created_by || '', dates: r.dates || [], confirmedDateId: r.confirmed_date_id,
-      deadline: r.deadline, confirmBy: r.confirm_by, notes: r.notes || '', files: r.files || [],
+      deadline: r.deadline, confirmBy: r.confirm_by, notes: r.notes || '', files: r.files || [], details: r.details || [],
     })),
+    details: details.map((r): ShowDetail => ({ id: r.id, groupId: r.group_id, name: r.name, ...(r.archived && { archived: true }) })),
     eventGuests: guests.map(r => ({ eventId: r.event_id, memberId: r.member_id })),
     history: history.map(r => ({ ...(r.entry as HistoryEntry), eventId: r.event_id }) as StoredHistory),
     answers: Object.fromEntries(answers.map(r => [`${r.event_id}:${r.option_id}:${r.member_id}`, r.value as Answer])),
@@ -78,6 +80,7 @@ export function createSupabaseStore(db: SupabaseClient, seed: StoreSeed, onError
     members: () => mem.members(), member: i => mem.member(i),
     groups: () => mem.groups(), group: i => mem.group(i),
     venues: () => mem.venues(), venue: i => mem.venue(i),
+    details: () => mem.details(), detail: i => mem.detail(i),
     events: () => mem.events(), event: i => mem.event(i),
     blockers: () => mem.blockers(),
     history: e => mem.history(e),
@@ -115,6 +118,8 @@ export function createSupabaseStore(db: SupabaseClient, seed: StoreSeed, onError
     },
     updateVenue: (i, p) => { mem.updateVenue(i, p); const row = venueRow(mem.venue(i)!); send(() => db.from('venues').update(row).eq('id', i)); },
     shareVenue: (v, g) => { mem.shareVenue(v, g); send(() => db.from('venue_groups').upsert({ venue_id: v, group_id: g }, { ignoreDuplicates: true })); },
+    createDetail: d => { mem.createDetail(d); send(() => db.from('show_details').insert(detailRow(d))); },
+    updateDetail: (i, p) => { mem.updateDetail(i, p); const row = detailRow(mem.detail(i)!); send(() => db.from('show_details').update(row).eq('id', i)); },
   };
 }
 

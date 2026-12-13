@@ -12,6 +12,7 @@ const text = (sel: string) => $(sel)?.textContent?.replace(/\s+/g, ' ').trim() ?
 const click = (sel: string) => { const el = $(sel); if (!el) throw new Error('missing ' + sel); el.dispatchEvent(new MouseEvent('click', { bubbles: true })); };
 const go = (hash: string) => { location.hash = hash; window.dispatchEvent(new HashChangeEvent('hashchange')); };
 const set = (sel: string, v: string, type = 'input') => { const el = $(sel) as HTMLInputElement; el.value = v; el.dispatchEvent(new Event(type, { bubbles: true })); };
+const S_venues = () => { go('#/venues'); const b = $('[data-act=venues-tab][data-t=venues]'); if (b) click('[data-act=venues-tab][data-t=venues]'); };
 const submit = (sel: string) => $(sel)!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 
 beforeAll(() => {
@@ -39,7 +40,12 @@ describe('UI', () => {
   it('shows command errors in the form and keeps the draft on cancel', () => {
     go('#/list'); click('[data-act=new-event]'); set('#f-venue', '__new', 'change'); click('[data-act=sheet-ok]');
     expect([...document.querySelectorAll('.sheet .err')].map(e => e.textContent)).toEqual(['Titel fehlt.', 'Datum fehlt.', 'Name der Venue fehlt.']);
-    set('#f-title', 'Behalten'); click('.sheet-h [data-act=sheet-close]'); click('.alert [data-act=sheet-close]');
+    expect([...document.querySelectorAll('.sheet [aria-invalid=true]')].map(e => e.id || e.getAttribute('data-bind'))).toEqual(['f-title', 'dates.0.date', 'f-nvname']);
+    expect(text('#toast')).toBe('Bitte markierte Felder ausfüllen');
+    set('#f-title', 'Behalten');
+    expect($('#f-title')!.hasAttribute('aria-invalid')).toBe(false);
+    expect([...document.querySelectorAll('.sheet .err')].map(e => e.textContent)).toEqual(['Datum fehlt.', 'Name der Venue fehlt.']);
+    click('.sheet-h [data-act=sheet-close]'); click('.alert [data-act=sheet-close]');
     expect(($('#f-title') as HTMLInputElement).value).toBe('Behalten');
     click('.sheet-h [data-act=sheet-close]'); click('[data-act=alert-ok]');
   });
@@ -101,6 +107,62 @@ describe('UI', () => {
     go('#/event/e13');
     await new Promise(r => setTimeout(r, 20));
     expect(text('.wxcard')).toContain('Bewölkt');
+  });
+  it('shows what was sold on rows and the Termin, and filters by it', () => {
+    state.me = 'm1'; go('#/list');
+    const tagsOf = (title: string) => [...document.querySelectorAll('.row')].find(r => r.querySelector('.t')?.textContent === title)?.querySelectorAll('.dtag');
+    expect([...tagsOf('Stadtfest – Bühne am Rhein')!].map(t => t.textContent)).toEqual(['Open Air', '75 Minuten']);
+    click('[data-act=set-detail][data-d=sd6]');
+    expect(location.hash).toBe('#/list?d=sd6');
+    expect([...document.querySelectorAll('main .row .t')].map(x => x.textContent)).toEqual(['Abend in der Kellerbühne', 'Frühjahrsabend in der Kellerbühne']);
+    click('[data-act=set-detail][data-d=sd6]');
+    expect(location.hash).toBe('#/list');
+    go('#/list?d=gone'); // a stale tag is ignored
+    expect(document.querySelectorAll('main .row').length).toBeGreaterThan(5);
+    go('#/list?d=sd10'); click('[data-act=viewas]'); click('[data-act=pick-user][data-m=m2]'); // Max is not in the Duo
+    expect(location.hash).toBe('#/list');
+    click('[data-act=viewas]'); click('[data-act=pick-user][data-m=m1]');
+    go('#/event/e3');
+    expect([...document.querySelectorAll('.dhead .dtag')].map(t => t.textContent)).toEqual(['Open Air', '75 Minuten']);
+  });
+  it('picks tags in the Termin form, creates one inline, and drops them when the Gruppe changes', () => {
+    state.me = 'm1'; go('#/event/e3'); click('[data-act=edit-event]');
+    expect([...document.querySelectorAll('.dpick [aria-pressed=true]')].map(x => x.textContent)).toEqual(['75 Minuten', 'Open Air']);
+    click('[data-act=f-toggle-detail][data-d=sd4]');
+    set('#f-dnew', 'Feuershow'); click('[data-act=f-new-detail]');
+    expect([...document.querySelectorAll('.dpick [aria-pressed=true]')].map(x => x.textContent)).toEqual(['75 Minuten', 'Feuershow']);
+    expect(($('#f-dnew') as HTMLInputElement).value).toBe('');
+    click('[data-act=f-new-detail]');
+    expect(text('.sheet #err-dnew')).toBe('Name fehlt.');
+    click('[data-act=sheet-ok]');
+    expect([...document.querySelectorAll('.dhead .dtag')].map(t => t.textContent)).toEqual(['75 Minuten', 'Feuershow']);
+    expect(text('details.hist li:first-child')).toContain('hat Show-Details geändert: +Feuershow, −Open Air');
+    go('#/list'); click('[data-act=new-event]');
+    click('[data-act=f-toggle-detail][data-d=sd3]');
+    set('#f-group', 'g2', 'change');
+    expect(document.querySelectorAll('.dpick [aria-pressed=true]').length).toBe(0);
+    expect([...document.querySelectorAll('.dpick .chip')].map(x => x.textContent)).toEqual(['Unplugged']);
+    click('.sheet-h [data-act=sheet-close]'); click('[data-act=alert-ok]');
+  });
+  it('manages Show-Details in the Venues tab; guests only see Venues', () => {
+    state.me = 'm5'; go('#/venues'); click('[data-act=venues-tab][data-t=show]');
+    expect([...document.querySelectorAll('main .sec-h')].map(h => h.textContent)).toEqual(['Band', 'Duo']);
+    click('[data-act=new-detail][data-g=g2]'); set('#sd-name', 'LED'); click('[data-act=sheet-ok]');
+    expect(text('#toast')).toBe('„LED“ angelegt');
+    click('[data-act=new-detail][data-g=g2]'); set('#sd-name', 'led'); click('[data-act=sheet-ok]');
+    expect(text('#toast')).toBe('„LED“ gibt es schon');
+    click('[data-act=edit-detail][data-d=sd10]'); set('#sd-name', 'LED'); click('[data-act=sheet-ok]');
+    expect(text('.sheet .err')).toBe('„LED“ gibt es schon.');
+    expect($('#sd-name')!.getAttribute('aria-invalid')).toBe('true');
+    click('[data-act=archive-detail]'); click('[data-act=alert-ok]');
+    expect($('[data-act=restore-detail][data-d=sd10]')).not.toBeNull();
+    go('#/event/e11'); expect(text('.dhead .dtags')).toBe('Unplugged'); // archived, still shown
+    go('#/venues'); click('[data-act=restore-detail][data-d=sd10]');
+    expect($('[data-act=edit-detail][data-d=sd10]')).not.toBeNull();
+    state.me = 'm8'; go('#/venues');
+    expect($('[data-act=venues-tab]')).toBeNull();
+    expect($('main h1.sr')!.textContent).toBe('Venues');
+    state.me = 'm1'; S_venues();
   });
   it('every view renders for every role; guests see no files, Verlauf or edit', () => {
     for (const who of ['m1', 'm2', 'm5', 'm6', 'm8']) {

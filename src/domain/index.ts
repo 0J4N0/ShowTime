@@ -18,6 +18,7 @@ export { addDays } from './dates';
 export { livePlaces, fakePlaces } from './places';
 export { memoryFiles, MAX_FILE_MB, type FilesAdapter, type UploadFile } from './files';
 export type { TerminDraft } from './termine';
+export type { DetailDraft, VenueDraft } from './org';
 
 /** Wires all domain modules together. `actor` is whoever is acting right now (the logged-in person). */
 export function createDomain({ store, clock, actor, places, onPlacesChange = () => {}, files = memoryFiles() }:
